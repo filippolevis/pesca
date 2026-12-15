@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pesca Adriatico</title>
+<meta name="claude:search" content="App per pescatori del mar Adriatico che trasforma le previsioni di vento, onde, pressione, marea, corrente e temperatura dell'acqua in un punteggio di pesca ora per ora. Si sceglie lo spot, la pesca da riva o dal kayak e la tecnica, e si vedono finestre migliori, bersagli (cefalopodi, pelagici, predatori, sparidi), esche e grammature, attrezzatura ideale, scarroccio, mappa batimetrica e diario catture.">
+<meta name="description" content="Previsioni di pesca per il mar Adriatico, da riva e dal kayak.">
+<meta name="theme-color" content="#0a4a5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pesca Adriatico">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div><h1>Pesca Adriatico</h1><div id="status">Carico le previsioni…</div></div>
+   <div class="row"><button class="hb" id="nowBtn" type="button">Adesso</button><button class="hb" id="reload" type="button">Aggiorna</button></div>
+  </div>
+  <div class="row">
+   <select id="spot" aria-label="Spot"></select>
+   <div class="seg" role="group" aria-label="Tipo di pesca"><button id="m-riva" data-m="riva" type="button">Da riva</button><button id="m-kayak" data-m="kayak" type="button">Kayak</button></div>
+  </div>
+  <div class="row chips" id="techs" role="group" aria-label="Tecnica"></div>
+ </div>
+</header>
+
+<main>
+ <section class="band" id="ora"><div class="wrap grid">
+  <div>
+   <h2 id="heatTitle">Settimana</h2>
+   <div class="heat" id="heat"></div>
+   <div class="legend"><span><i style="background:var(--cell0)"></i>scarsa</span><span><i style="background:color-mix(in srgb,var(--sea2) 55%,var(--cell0))"></i>discreta</span><span><i style="background:var(--sea2)"></i>buona</span><span><i style="background:var(--buoy)"></i>ottima</span><span id="lgNo"><i class="hatch"></i>kayak sconsigliato</span></div>
+   <p class="note">Tocca un'ora per vedere i dettagli. Il punteggio stima le condizioni per la tecnica scelta, non garantisce le catture.</p>
+  </div>
+  <div id="detail"></div>
+ </div></section>
+
+ <section class="band alt"><div class="wrap cols3">
+  <div><h3>Finestre migliori</h3><div class="win" id="wins"></div></div>
+  <div><h3>Specie probabili</h3><ul class="plain" id="species"></ul></div>
+  <div><h3>Esche e grammature</h3><ul class="plain" id="lures"></ul></div>
+ </div></section>
+
+ <section class="band" id="bersagli"><div class="wrap">
+  <h2>Bersagli</h2>
+  <p class="note sub">Per l'ora selezionata, con il tipo di pesca scelto. Le barre mostrano il massimo di ogni giorno.</p>
+  <div class="groups" id="groups"></div>
+ </div></section>
+
+ <section class="band alt" id="driftSec"><div class="wrap">
+  <h2>Scarroccio in kayak</h2>
+  <div class="drift">
+   <svg id="compass" viewBox="-130 -130 260 260" role="img" aria-label="Bussola dello scarroccio"></svg>
+   <div>
+    <div class="form">
+     <label>Profondità del punto (m)<input id="depth" type="number" min="1" max="200" step="1" inputmode="numeric"></label>
+     <label>Minuti di passata sul punto<input id="passMin" type="number" min="1" max="60" step="1" inputmode="numeric"></label>
+     <label>Ancora galleggiante<select id="drogue"><option value="0">No</option><option value="1">Sì</option></select></label>
+    </div>
+    <div id="driftOut"></div>
+   </div>
+  </div>
+ </div></section>
+
+ <section class="band" id="mappa"><div class="wrap">
+  <h2>Fondali</h2>
+  <p class="note sub">Batimetria di base EMODnet (circa 100 m di dettaglio). Importa le tracce del tuo ecoscandaglio per sostituirla con le tue misure dove sei passato. Tocca la mappa per leggere la profondità.</p>
+  <div id="map" role="region" aria-label="Mappa dei fondali"></div>
+  <div class="row mapbar">
+   <label class="filebtn">Importa ecoscandaglio<input id="sonarFile" type="file" accept=".csv,.txt,.gpx,.nmea,.log,text/csv,application/gpx+xml" multiple></label>
+   <button class="ghost" id="sonarClear" type="button">Cancella mie misure</button>
+   <span class="note" id="sonarMsg"></span>
+  </div>
+  <div id="depthOut" class="note"></div>
+  <details class="help"><summary>Quali file posso importare</summary>
+   <ul>
+    <li>CSV con colonne di latitudine, longitudine e profondità (export di Deeper, Lowrance, Garmin tramite app o convertitori).</li>
+    <li>GPX con la profondità nei punti traccia (estensione depth).</li>
+    <li>Log NMEA 0183 con frasi di posizione (RMC o GGA) e di profondità (DPT o DBT).</li>
+   </ul>
+   <p>Le misure vengono raggruppate in celle di circa 20 metri e mediate: più passate fai, più la mappa diventa precisa. Restano su questo telefono.</p>
+  </details>
+ </div></section>
+
+ <section class="band alt" id="attrezzatura"><div class="wrap">
+  <h2>La mia attrezzatura</h2>
+  <div class="grid2">
+   <div>
+    <h3 id="idealTitle">Attrezzatura ideale</h3>
+    <div id="ideal"></div>
+    <h3 class="mt">Cosa usare adesso</h3>
+    <div id="useNow"></div>
+    <h3 class="mt">Da valutare per gli acquisti</h3>
+    <ul class="plain" id="buy"></ul>
+   </div>
+   <div>
+    <h3>Le mie canne</h3>
+    <form class="form" id="rodForm">
+     <label>Nome<input id="rN" placeholder="es. Spinning 2,70" required></label>
+     <label>Uso<select id="rT"></select></label>
+     <label>Lunghezza (m)<input id="rL" type="number" step="0.05" min="1" max="8" inputmode="decimal" required></label>
+     <label>Lancio min (g)<input id="rMin" type="number" step="1" min="0" inputmode="numeric" required></label>
+     <label>Lancio max (g)<input id="rMax" type="number" step="1" min="1" inputmode="numeric" required></label>
+     <label>Mulinello (taglia)<input id="rReel" type="number" step="500" min="500" max="20000" inputmode="numeric" placeholder="es. 3000"></label>
+     <label>Filo PE (n.)<input id="rPE" type="number" step="0.1" min="0.1" max="8" inputmode="decimal" placeholder="es. 1"></label>
+     <label>Terminale (mm)<input id="rLead" type="number" step="0.01" min="0.1" max="2" inputmode="decimal" placeholder="es. 0,35"></label>
+     <button type="submit">Aggiungi canna</button>
+    </form>
+    <ul class="plain gear" id="rods"></ul>
+    <h3 class="mt">Le mie esche e artificiali</h3>
+    <form class="form" id="lureForm">
+     <label>Tipo<select id="lT"></select></label>
+     <label>Peso (g)<input id="lG" type="number" step="0.5" min="0.5" max="500" inputmode="decimal" required></label>
+     <label>Lunghezza (cm)<input id="lC" type="number" step="0.5" min="1" max="40" inputmode="decimal"></label>
+     <label>Colore<select id="lCol"><option value="naturale">Naturale</option><option value="argento">Argento o sardina</option><option value="fluo">Fluo o chiaro</option><option value="scuro">Scuro</option><option value="glow">Glow</option></select></label>
+     <label>Nome o modello<input id="lN" placeholder="facoltativo"></label>
+     <button type="submit">Aggiungi</button>
+    </form>
+    <ul class="plain gear" id="luresBox"></ul>
+   </div>
+  </div>
+ </div></section>
+
+ <section class="band" id="diario"><div class="wrap">
+  <h2>Diario catture</h2>
+  <p class="note sub">Ogni cattura salva anche le condizioni del momento: col tempo vedrai cosa funziona davvero nei tuoi spot.</p>
+  <form class="form" id="logForm">
+   <label>Specie<select id="lgSp"></select></label>
+   <label>Misura o peso<input id="lgSize" placeholder="es. 48 cm"></label>
+   <label>Esca o artificiale<input id="lgBait" placeholder="es. minnow 12 cm"></label>
+   <label>Note<input id="lgNote" placeholder="facoltative"></label>
+   <button type="submit">Salva cattura</button>
+  </form>
+  <ul class="plain log" id="log"></ul>
+  <div class="row mt"><button class="ghost" id="copyLog" type="button">Copia diario (CSV)</button><button class="ghost" id="backup" type="button">Copia backup completo</button><span class="note" id="copyMsg"></span></div>
+  <details class="mt"><summary>Ripristina un backup</summary><textarea id="restoreTxt" rows="4" placeholder="Incolla qui il backup"></textarea><button class="ghost mt" id="restore" type="button">Ripristina</button></details>
+ </div></section>
+
+ <section class="band alt"><div class="wrap">
+  <details>
+   <summary>Aggiungi il tuo spot</summary>
+   <div class="form mt">
+    <label>Nome<input id="cName" placeholder="es. Scogliera nord"></label>
+    <label>Latitudine<input id="cLat" type="number" step="0.0001" inputmode="decimal"></label>
+    <label>Longitudine<input id="cLon" type="number" step="0.0001" inputmode="decimal"></label>
+    <label>La costa guarda verso<select id="cFace"></select></label>
+    <label>Fondale<select id="cBot"><option value="s">Sabbia</option><option value="m">Misto, moli, scogliere artificiali</option><option value="r">Roccia</option></select></label>
+    <button type="button" id="cGeo" class="ghost">Usa la mia posizione</button>
+    <button type="button" id="cSave">Salva spot</button>
+   </div>
+   <p class="note" id="cMsg"></p>
+  </details>
+ </div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+ <p>Dati: <a href="https://open-meteo.com/">Open-Meteo</a> (modelli meteo europei e modello marino Copernicus per onde, temperatura dell'acqua, livello del mare e correnti) e <a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>. La risoluzione è di alcuni chilometri: sotto costa, nei porti e nelle lagune le condizioni reali possono essere diverse.</p>
+ <p>In kayak decidi sempre guardando il mare e i bollettini ufficiali (Meteomar, ARPA regionali, avvisi della Capitaneria). Giubbotto, fischietto, telefono in custodia stagna, luce a 360° prima dell'alba e dopo il tramonto. Rispetta misure minime, periodi di fermo e aree marine protette.</p>
+</div></footer>
+
+<nav class="tabbar" aria-label="Sezioni">
+ <a href="#ora">Ora</a><a href="#bersagli">Bersagli</a><a href="#mappa">Fondali</a><a href="#attrezzatura">Attrezzatura</a><a href="#diario">Diario</a>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
