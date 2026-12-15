@@ -5,3 +5,5 @@ Web app per pescare nel mar Adriatico da riva e dal kayak: punteggio di pesca or
 Su iPhone: apri il link in Safari, Condividi, Aggiungi alla schermata Home.
 
 Dati: Open-Meteo e EMODnet Bathymetry. Nessun server: i dati personali restano sul telefono.
+
+Aggiornamenti: ogni modifica su main viene pubblicata da GitHub Pages; i file hanno un numero di versione per evitare la cache dell'iPhone.
