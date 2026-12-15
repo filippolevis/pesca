@@ -720,6 +720,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.delrod){gear.rods=gear.rods.filter(x=>x.id!==b.dataset.delrod);store.set('pa-gear-v1',gear);renderAll();return}
  if(b.dataset.dellure){gear.lures=gear.lures.filter(x=>x.id!==b.dataset.dellure);store.set('pa-gear-v1',gear);renderAll();return}
  if(b.id==='useDepth'){prefs.depth=+b.dataset.d;savePrefs();$('depth').value=prefs.depth;renderAll();$('depthOut').insertAdjacentHTML('beforeend',' <span class="note">Impostata.</span>');return}
+ if(b.id==='updNow'||b.id==='forceUpd'){hardRefresh();return}
  if(b.id==='retry'||b.id==='reload')load();
  if(b.id==='demoBtn'){data=demo();$('status').textContent='Dati di esempio, non reali';sel=null;renderAll()}
  if(b.id==='nowBtn'&&data){sel=nowIndex();renderHeat();renderDetail();$('ora').scrollIntoView({block:'start'})}
@@ -778,7 +779,16 @@ $('sonarFile').addEventListener('change',async e=>{
 if('IntersectionObserver'in window){const mo=new IntersectionObserver(en=>{if(en.some(x=>x.isIntersecting)){initMap();mo.disconnect()}},{rootMargin:'300px'});mo.observe($('map'))}else initMap();
 setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(data)renderAll()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* aggiornamenti: service worker sempre ricontrollato, ricarica quando cambia, controllo di versione */
+const APP_V=11;
+async function hardRefresh(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())}
+async function checkVersion(){try{const j=await fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());if(j.v>APP_V&&!$('updBar')){const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML='<span>È disponibile una nuova versione.</span><button type="button" id="updNow">Aggiorna ora</button>';document.body.appendChild(d)}}catch(e){}}
+if('serviceWorker'in navigator&&location.protocol==='https:'){
+ let reloaded=false;const hadCtrl=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!reloaded){reloaded=true;location.reload()}});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){r.update().catch(()=>{});checkVersion()}})}).catch(()=>{});
+}
+checkVersion();
 
 $('smWhen').addEventListener('change',renderSpotMap);
 $('smHour').addEventListener('input',renderSpotMap);
