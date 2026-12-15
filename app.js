@@ -541,15 +541,15 @@ function drawHot(g,hot){
  const cell=(g.y1-g.y0)/h*110540;
  for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){
   const v=at(x,y);if(isNaN(v)||v<2||v>80)continue;
-  let mn=v,mxv=v;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const u=at(x+i,y+j);if(isNaN(u))continue;if(u<mn)mn=u;if(u>mxv)mxv=u}
-  const drop=mxv-mn;if(drop>=Math.max(3,.25*v))c1.push({x,y,v,mn,mx:mxv,s:drop/Math.sqrt(v)});
+  let mn=v,mxv=v,coast=false;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const u=at(x+i,y+j);if(isNaN(u)||u<2){coast=true;continue}if(Math.abs(i)>2||Math.abs(j)>2)continue;if(u<mn)mn=u;if(u>mxv)mxv=u}
+  const drop=mxv-mn;if(!coast&&drop>=Math.max(3,.25*v))c1.push({x,y,v,mn,mx:mxv,s:drop/Math.sqrt(v)});
   if(v>=3&&v<=60&&mn===v){let sum=0,n=0;for(const[i,j]of[[4,0],[-4,0],[0,4],[0,-4],[3,3],[3,-3],[-3,3],[-3,-3]]){const u=at(x+i,y+j);if(!isNaN(u)){sum+=u;n++}}
    if(n===8){const m=sum/8;if(m-v>=Math.max(3,.2*v))c2.push({x,y,v,m,s:(m-v)/Math.sqrt(v)})}}
  }
  const nms=(a,k,r)=>{a.sort((p,q)=>q.s-p.s);const out=[];for(const p of a){if(out.every(o=>(o.x-p.x)**2+(o.y-p.y)**2>r*r))out.push(p);if(out.length>=k)break}return out};
  for(const p of nms(c2,8,10)){const ll=gLL(g,p.x+.5,p.y+.5);
   L.marker(ll,{icon:pill('secca','secca '+Math.round(p.v)+' m'),zIndexOffset:400}).bindPopup(`<strong>Secca a ${nf(p.v,0)} m</strong><br>Fondale intorno circa ${nf(p.m,0)} m.<br>${kayak()?'Dentici, pagelli, saraghi: vertical e slow jigging sul cappello, traina intorno, bolentino sul bordo.':'Se è a tiro di lancio: spinning e bolognese sul bordo della secca.'}<br><span class="note">Calcolata dal modello EMODnet (dettaglio circa 115 m).</span>${targetBtn(ll,p.v)}`).addTo(hot)}
- for(const p of nms(c1,12,8)){const ll=gLL(g,p.x+.5,p.y+.5);
+ for(const p of nms(c1,8,10)){const ll=gLL(g,p.x+.5,p.y+.5);
   L.marker(ll,{icon:pill('bordo','cambio '+Math.round(p.mn)+'-'+Math.round(p.mx)+' m'),zIndexOffset:300}).bindPopup(`<strong>Cambio di fondale</strong><br>Da ${nf(p.mn,0)} a ${nf(p.mx,0)} m in circa ${Math.round(cell*4)} m.<br>${kayak()?'Fai scarrocciare il jig lungo il bordo, o passa in traina parallelo alla linea.':'I predatori cacciano lungo il gradino: lancia oltre e recupera verso il bordo.'}<br><span class="note">Calcolato dal modello EMODnet.</span>${targetBtn(ll,(p.mn+p.mx)/2)}`).addTo(hot)}
 }
 const OSMT=[
