@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="band">
@@ -123,20 +123,20 @@
     <form class="form" id="rodForm">
      <label>Nome<input id="rN" placeholder="es. Spinning 2,70" required></label>
      <label>Uso<select id="rT"></select></label>
-     <label>Lunghezza (m)<input id="rL" type="number" step="0.05" min="1" max="8" inputmode="decimal" required></label>
+     <label>Lunghezza (m)<input id="rL" type="text" inputmode="decimal" required autocomplete="off"></label>
      <label>Lancio min (g)<input id="rMin" type="number" step="1" min="0" inputmode="numeric" required></label>
      <label>Lancio max (g)<input id="rMax" type="number" step="1" min="1" inputmode="numeric" required></label>
      <label>Mulinello (taglia)<input id="rReel" type="number" step="500" min="500" max="20000" inputmode="numeric" placeholder="es. 3000"></label>
-     <label>Filo PE (n.)<input id="rPE" type="number" step="0.1" min="0.1" max="8" inputmode="decimal" placeholder="es. 1"></label>
-     <label>Terminale (mm)<input id="rLead" type="number" step="0.01" min="0.1" max="2" inputmode="decimal" placeholder="es. 0,35"></label>
+     <label>Filo PE (n.)<input id="rPE" type="text" inputmode="decimal" placeholder="es. 1" autocomplete="off"></label>
+     <label>Terminale (mm)<input id="rLead" type="text" inputmode="decimal" placeholder="es. 0,35" autocomplete="off"></label>
      <button type="submit">Aggiungi canna</button>
     </form>
     <ul class="plain gear" id="rods"></ul>
     <h3 class="mt">Le mie esche e artificiali</h3>
     <form class="form" id="lureForm">
      <label>Tipo<select id="lT"></select></label>
-     <label>Peso (g)<input id="lG" type="number" step="0.5" min="0.5" max="500" inputmode="decimal" required></label>
-     <label>Lunghezza (cm)<input id="lC" type="number" step="0.5" min="1" max="40" inputmode="decimal"></label>
+     <label>Peso (g)<input id="lG" type="text" inputmode="decimal" required autocomplete="off"></label>
+     <label>Lunghezza (cm)<input id="lC" type="text" inputmode="decimal" autocomplete="off"></label>
      <label>Colore<select id="lCol"><option value="naturale">Naturale</option><option value="argento">Argento o sardina</option><option value="fluo">Fluo o chiaro</option><option value="scuro">Scuro</option><option value="glow">Glow</option></select></label>
      <label>Nome o modello<input id="lN" placeholder="facoltativo"></label>
      <button type="submit">Aggiungi</button>
@@ -166,8 +166,8 @@
    <summary>Aggiungi il tuo spot</summary>
    <div class="form mt">
     <label>Nome<input id="cName" placeholder="es. Scogliera nord"></label>
-    <label>Latitudine<input id="cLat" type="number" step="0.0001" inputmode="decimal"></label>
-    <label>Longitudine<input id="cLon" type="number" step="0.0001" inputmode="decimal"></label>
+    <label>Latitudine<input id="cLat" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label>Longitudine<input id="cLon" type="text" inputmode="decimal" autocomplete="off"></label>
     <label>La costa guarda verso<select id="cFace"></select></label>
     <label>Fondale<select id="cBot"><option value="s">Sabbia</option><option value="m">Misto, moli, scogliere artificiali</option><option value="r">Roccia</option></select></label>
     <button type="button" id="cGeo" class="ghost">Usa la mia posizione</button>
@@ -188,7 +188,7 @@
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="data.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

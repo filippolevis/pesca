@@ -1,17 +1,17 @@
-/* Cache dell'app per l'uso offline. Le previsioni sono salvate dall'app stessa. */
-const V='pa-v7';
-const SHELL=['./','index.html','style.css?v=7','data.js?v=7','app.js?v=7','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','vendor/geotiff.js','vendor/d3-array.min.js','vendor/d3-contour.min.js',
+/* App installabile: prima la rete (così ogni apertura prende l'ultima versione), la cache solo senza connessione. */
+const V='pa-v9';
+const SHELL=['./','index.html','style.css?v=9','data.js?v=9','app.js?v=9','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','vendor/geotiff.js','vendor/d3-array.min.js','vendor/d3-contour.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
- const u=new URL(e.request.url);
- if(e.request.method!=='GET')return;
- const shell=u.origin===location.origin||u.hostname==='cdnjs.cloudflare.com'||u.hostname.endsWith('fonts.googleapis.com')||u.hostname.endsWith('fonts.gstatic.com');
- if(!shell)return; /* meteo, mappe e batimetria: sempre dalla rete */
- e.respondWith(caches.open(V).then(async c=>{
-  const hit=await c.match(e.request);
-  const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>hit);
-  return hit||net;
- }));
+ const r=e.request;if(r.method!=='GET')return;
+ const u=new URL(r.url);
+ const own=u.origin===location.origin,lib=u.hostname==='cdnjs.cloudflare.com'||u.hostname.endsWith('fonts.googleapis.com')||u.hostname.endsWith('fonts.gstatic.com');
+ if(!own&&!lib)return; /* meteo, mappe e fondali: sempre dalla rete */
+ if(own){
+  e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r,{ignoreSearch:r.mode==='navigate'}).then(h=>h||caches.match('index.html'))));
+ }else{
+  e.respondWith(caches.match(r).then(h=>h||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res})));
+ }
 });

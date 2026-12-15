@@ -214,7 +214,7 @@ function renderDetail(){
  const sf=a.sf,lbl=['Condizioni regolari','Attenzione','Uscita sconsigliata'];
  const safeHtml=(kay||sf.l>0)?`<div class="safe l${sf.l}"><strong>${kay?'Kayak: ':''}${lbl[sf.l]}</strong>${sf.m.length?'<ul class="why">'+sf.m.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'Vento e mare entro limiti prudenti.'}</div>`:'';
  $('detail').innerHTML=`
-  <div class="when">${DAYS[a.d.getDay()]} ${a.d.getDate()}/${a.d.getMonth()+1} · ore ${a.d.getHours()}:00${sel===nowIndex()?' · adesso':''}</div>
+  <div class="step"><button type="button" class="ghost" data-step="-1" aria-label="Ora precedente">‹</button><div class="when">${DAYS[a.d.getDay()]} ${a.d.getDate()}/${a.d.getMonth()+1} · ore ${a.d.getHours()}:00${sel===nowIndex()?' · adesso':''}</div><button type="button" class="ghost" data-step="1" aria-label="Ora successiva">›</button></div>
   <div class="big"><div class="score" style="color:${a.sc>=78?'var(--buoy)':'var(--sea2)'}">${a.sc}</div><div class="verdict">${VERD(a.sc)}</div></div>
   ${safeHtml}
   <ul class="why">${reasons(h,a).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
@@ -588,9 +588,9 @@ function attachBathy(m){
   const hw=Math.min(.25,(bb.getEast()-bb.getWest())*.65),hh=Math.min(.18,(bb.getNorth()-bb.getSouth())*.65);
   const b={w:sn(c.lng-hw),e:sn(c.lng+hw),s:sn(c.lat-hh),n:sn(c.lat+hh)},key=JSON.stringify(b);
   if(key===last)return;last=key;say('Carico i fondali…');
-  loadScript('vendor/d3-array.min.js').then(()=>loadScript('vendor/d3-contour.min.js')).catch(()=>{});
+  const d3p=loadScript('vendor/d3-array.min.js').then(()=>loadScript('vendor/d3-contour.min.js')).catch(()=>{});
   osmHot(b,osm);
-  try{const g=await bathyGrid(b);await libs['vendor/d3-contour.min.js']?.catch(()=>{});if(key!==last)return;drawBathy(g,bat,iso);drawHot(g,hot);say('')}catch(e){say('Fondali non disponibili in questo momento')}
+  try{const g=await bathyGrid(b);await d3p;if(key!==last)return;drawBathy(g,bat,iso);drawHot(g,hot);say('')}catch(e){console.warn('fondali',e);say('Fondali non disponibili in questo momento')}
  };
  m.on('moveend',()=>{clearTimeout(tm);tm=setTimeout(run,450)});setTimeout(run,300);
  return{'Fondali':bat,'Isobate':iso,'Hot points dai fondali':hot,'Moli, relitti e scogli':osm,'Le mie catture':cat};
@@ -714,6 +714,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='smClear'){plan=null;if(driftLayer)driftLayer.clearLayers();$('smMsg').textContent='';return}
  if(b.dataset.m){prefs.mode=b.dataset.m;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.t){prefs.tech[prefs.mode]=b.dataset.t;savePrefs();renderControls();renderAll();renderSpotMap();return}
+ if(b.dataset.step){sel=clamp(sel+ +b.dataset.step,firstToday(),an.length-1);renderHeat();renderDetail();return}
  if(b.dataset.i){sel=+b.dataset.i;renderHeat();renderDetail();if(b.classList.contains('w'))$('ora').scrollIntoView({block:'start'});return}
  if(b.dataset.del){log=log.filter(x=>x.id!==b.dataset.del);store.set('pa-diario-v1',log);renderLog();catchLayers.forEach(drawCatches);return}
  if(b.dataset.delrod){gear.rods=gear.rods.filter(x=>x.id!==b.dataset.delrod);store.set('pa-gear-v1',gear);renderAll();return}
@@ -739,7 +740,7 @@ document.addEventListener('click',async e=>{
   navigator.geolocation.getCurrentPosition(p=>{$('cLat').value=p.coords.latitude.toFixed(4);$('cLon').value=p.coords.longitude.toFixed(4);$('cMsg').textContent='Posizione trovata. Scegli verso dove guarda la costa e salva.'},()=>{$('cMsg').textContent='Posizione non concessa: inserisci le coordinate a mano.'},{enableHighAccuracy:true,timeout:15000});
  }
  if(b.id==='cSave'){
-  const lat=parseFloat($('cLat').value),lon=parseFloat($('cLon').value),n=$('cName').value.trim()||'Il mio spot';
+  const lat=parseFloat(String($('cLat').value).replace(',','.')),lon=parseFloat(String($('cLon').value).replace(',','.')),n=$('cName').value.trim()||'Il mio spot';
   if(!(lat>39&&lat<46.5&&lon>11.5&&lon<20.5)){$('cMsg').textContent='Coordinate fuori dall\'Adriatico.';return}
   const id='c-'+Date.now();custom.push({id,n,r:'I miei spot',lat,lon,f:+$('cFace').value,b:$('cBot').value});store.set('pa-spots-v1',custom);
   prefs.spot=id;savePrefs();renderControls();$('cMsg').textContent='Spot salvato.';load();
@@ -765,7 +766,7 @@ $('rodForm').addEventListener('submit',e=>{
 });
 $('lureForm').addEventListener('submit',e=>{
  e.preventDefault();const g=parseFloat(String($('lG').value).replace(',','.'));if(!isFinite(g))return;
- gear.lures.push({id:'l'+Date.now(),t:$('lT').value,g,cm:parseFloat($('lC').value)||null,col:$('lCol').value,n:$('lN').value.trim()});
+ gear.lures.push({id:'l'+Date.now(),t:$('lT').value,g,cm:parseFloat(String($('lC').value).replace(',','.'))||null,col:$('lCol').value,n:$('lN').value.trim()});
  store.set('pa-gear-v1',gear);$('lG').value=$('lC').value=$('lN').value='';renderAll();
 });
 $('sonarFile').addEventListener('change',async e=>{
