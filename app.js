@@ -177,7 +177,7 @@ function renderHeat(){
  let html='<div></div>'+Array.from({length:24},(_,h)=>`<div class="h">${h%3===0?h:''}</div>`).join('');
  for(let r=s0;r<H.length;r+=24){
   const d=parseLocal(H[r].ts),fut=an.slice(r,r+24).filter((_,j)=>r+j>=ni).map(a=>a.sc),rowMax=fut.length?Math.max(...fut):0;
-  html+=`<div class="d">${DAYS[d.getDay()]} ${d.getDate()}<small>max ${rowMax}</small></div>`;
+  html+=`<div class="d">${DAYS[d.getDay()]} ${d.getDate()}<small>max ${rowMax}</small></div>`.replace('<small>max ','<small><span class="mx">max </span>');
   for(let j=0;j<24;j++){const i=r+j;if(i>=H.length){html+='<div></div>';continue}const a=an[i];
    html+=`<button type="button" class="c${i<ni?' past':''}${i===sel?' sel':''}${kay&&a.sf.l===2?' no':''}" data-i="${i}" style="background-color:${cellColor(a.sc)}" aria-label="${DAYS[a.d.getDay()]} ${a.d.getDate()} ore ${a.d.getHours()}: punteggio ${a.sc}"></button>`}
  }

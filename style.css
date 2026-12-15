@@ -212,3 +212,5 @@ body.kay .nokay,body:not(.kay) .kay{display:none}
  .smpanel .mapbar button{min-height:40px;padding:6px 12px;font-size:15px}
  .mapnote{font-size:12px;max-width:200px;padding:4px 8px}
 }
+.heat .d{white-space:nowrap}
+@media(max-width:600px){.heat .d{font-size:12px}.heat .d .mx{display:none}.heat{grid-template-columns:40px repeat(24,minmax(0,1fr))}}
