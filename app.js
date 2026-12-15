@@ -496,7 +496,7 @@ function addSpotHere(lat,lon){
 /* ---------- fondali dettagliati e hot points ---------- */
 const libs={},bathyCache=new Map(),osmCache=new Map();
 function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete libs[src];ko(new Error(src))};document.head.appendChild(e)}))}
-const RAMP=[[0,[230,247,246]],[2,[200,236,233]],[5,[160,219,216]],[10,[108,195,200]],[15,[72,170,187]],[20,[49,146,173]],[30,[33,122,156]],[40,[23,98,138]],[60,[15,74,114]],[100,[10,53,90]],[200,[6,34,63]]];
+const RAMP=[[0,[246,240,190]],[2,[214,236,186]],[4,[170,224,190]],[6,[120,208,196]],[10,[64,182,201]],[15,[32,151,189]],[20,[26,123,176]],[30,[31,95,160]],[40,[42,74,143]],[60,[45,58,120]],[100,[36,31,90]],[200,[20,16,60]]];
 function rampColor(d){let i=1;while(i<RAMP.length-1&&d>RAMP[i][0])i++;const[a,ca]=RAMP[i-1],[b,cb]=RAMP[i],t=clamp((d-a)/(b-a),0,1);return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t))}
 async function bathyGrid(b){
  const key=[b.s,b.w,b.n,b.e].map(v=>v.toFixed(3)).join(',');
@@ -515,7 +515,7 @@ const gLL=(g,x,y)=>[g.y1-y/g.h*(g.y1-g.y0),g.x0+x/g.w*(g.x1-g.x0)];
 function drawBathy(g,lay,iso){
  lay.clearLayers();iso.clearLayers();
  const cv=document.createElement('canvas');cv.width=g.w;cv.height=g.h;const cx=cv.getContext('2d'),img=cx.createImageData(g.w,g.h);
- let mx=0;for(let i=0;i<g.d.length;i++){const v=g.d[i];if(isNaN(v))continue;if(v>mx)mx=v;const c=rampColor(v);img.data.set([c[0],c[1],c[2],215],i*4)}
+ let mx=0;for(let i=0;i<g.d.length;i++){const v=g.d[i];if(isNaN(v))continue;if(v>mx)mx=v;const c=rampColor(v);img.data.set([c[0],c[1],c[2],235],i*4)}
  cx.putImageData(img,0,0);
  L.imageOverlay(cv.toDataURL(),[[g.y0,g.x0],[g.y1,g.x1]],{interactive:false}).addTo(lay);
  if(!window.d3||!d3.contours)return;
@@ -782,6 +782,6 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
 
 $('smWhen').addEventListener('change',renderSpotMap);
 $('smHour').addEventListener('input',renderSpotMap);
-document.querySelector('.tabbar').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.dataset.tab==='map'){e.preventDefault();setView('map')}else if(prefs.view==='map'){setView('prev');setTimeout(()=>{const t=document.querySelector(a.getAttribute('href'));t&&t.scrollIntoView()},30)}});
+document.querySelector('.tabbar').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;document.querySelectorAll('.tabbar a').forEach(x=>x.setAttribute('aria-current',x===a));if(a.dataset.tab==='map'){e.preventDefault();setView('map')}else if(prefs.view==='map'){setView('prev');setTimeout(()=>{const t=document.querySelector(a.getAttribute('href'));t&&t.scrollIntoView()},30)}});
 renderControls();renderLog();load();setView(prefs.view==='map'?'map':'prev');
 }
