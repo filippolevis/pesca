@@ -351,15 +351,12 @@ function depthColor(d){const t=clamp(d/40,0,1);return`hsl(${195-t*20},${70}%,${7
 function initMap(){
  if(map||!window.L)return;
  const s=spot();
- map=L.map('map',{tap:true}).setView([s.lat,s.lon],12);
- const at='<a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>';
- const rel=L.tileLayer('https://tiles.emodnet-bathymetry.eu/latest/mean_atlas_land/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:11,maxZoom:18,attribution:at}).addTo(map);
- const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'});
- const col=L.tileLayer('https://tiles.emodnet-bathymetry.eu/v12/mean_multicolour/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:11,maxZoom:18,opacity:.6,attribution:at});
- const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true,attribution:at}).addTo(map);
+ map=L.map('map',{tap:true}).setView([s.lat,s.lon],13);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap · fondali <a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet</a>'}).addTo(map);
  const sea=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenSeaMap'});
  sonarLayer=L.layerGroup().addTo(map);
- L.control.layers({'Rilievo dei fondali':rel,'Mappa stradale':osm},{'Profondità a colori':col,'Isobate':iso,'Segnalamenti nautici':sea,'Mie misure':sonarLayer},{collapsed:true}).addTo(map);
+ const ov=attachBathy(map);
+ L.control.layers(null,Object.assign(ov,{'Segnalamenti nautici':sea,'Mie misure ecoscandaglio':sonarLayer}),{collapsed:true}).addTo(map);
  map.on('click',onMapClick);
  drawSonar();
 }
@@ -424,8 +421,7 @@ let smap=null,smLayer=null,meMarker=null,allD=null,allAt=0,allBusy=false,watchId
 function scoreHex(sc){if(sc>=78)return'#ff5b2e';const t=clamp((sc-15)/63,0,1),a=[228,238,240],b=[14,116,134];return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 function setView(v){
  prefs.view=v;savePrefs();document.body.classList.toggle('mv',v==='map');
- for(const x of['prev','map'])$('v-'+x).setAttribute('aria-pressed',(v==='map')===(x==='map'));
- document.querySelector('.tabbar a[data-tab=map]').setAttribute('aria-current',v==='map');
+ document.querySelectorAll('.tabbar a').forEach(a=>a.setAttribute('aria-current',(a.dataset.tab==='map')===(v==='map')&&(v==='map'||a.getAttribute('href')==='#ora')));
  if(v==='map'){initSpotMap();setTimeout(()=>smap&&smap.invalidateSize(),50);loadAll()}
  window.scrollTo(0,0);
 }
@@ -433,13 +429,11 @@ function initSpotMap(){
  if(smap||!window.L)return;
  const s=spot();
  smap=L.map('smap',{tap:true,zoomSnap:.5}).setView([s.lat,s.lon],8);
+ smap.attributionControl.addAttribution('fondali <a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet</a>');
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(smap);
- const at='<a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>';
- const rel=L.tileLayer('https://tiles.emodnet-bathymetry.eu/latest/mean_atlas_land/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:11,maxZoom:18,attribution:at});
- const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true,attribution:at});
  smLayer=L.layerGroup().addTo(smap);
- L.control.layers(null,{'Rilievo dei fondali':rel,'Isobate':iso,'Spot':smLayer},{collapsed:true}).addTo(smap);
- smap.on('zoomend',()=>{if(smap.getZoom()>=11&&!smap.hasLayer(iso))iso.addTo(smap)});
+ const ov=attachBathy(smap);
+ L.control.layers(null,Object.assign({'Spot':smLayer},ov),{collapsed:true}).addTo(smap);
  smap.on('click',e=>{
   const{lat,lng}=e.latlng;
   L.popup().setLatLng(e.latlng).setContent(`<div>${nf(lat,4)}, ${nf(lng,4)}</div><button type="button" data-here="${lat.toFixed(4)},${lng.toFixed(4)}">Pesca qui</button>`).openOn(smap);
@@ -498,6 +492,121 @@ function addSpotHere(lat,lon){
 }
 
 
+
+/* ---------- fondali dettagliati e hot points ---------- */
+const libs={},bathyCache=new Map(),osmCache=new Map();
+function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete libs[src];ko(new Error(src))};document.head.appendChild(e)}))}
+const RAMP=[[0,[230,247,246]],[2,[200,236,233]],[5,[160,219,216]],[10,[108,195,200]],[15,[72,170,187]],[20,[49,146,173]],[30,[33,122,156]],[40,[23,98,138]],[60,[15,74,114]],[100,[10,53,90]],[200,[6,34,63]]];
+function rampColor(d){let i=1;while(i<RAMP.length-1&&d>RAMP[i][0])i++;const[a,ca]=RAMP[i-1],[b,cb]=RAMP[i],t=clamp((d-a)/(b-a),0,1);return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t))}
+async function bathyGrid(b){
+ const key=[b.s,b.w,b.n,b.e].map(v=>v.toFixed(3)).join(',');
+ if(bathyCache.has(key))return bathyCache.get(key);
+ await loadScript('vendor/geotiff.js');
+ const u=`https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Long(${b.w.toFixed(4)},${b.e.toFixed(4)})&subset=Lat(${b.s.toFixed(4)},${b.n.toFixed(4)})&format=image/tiff`;
+ const r=await fetch(u);if(!r.ok)throw new Error('wcs '+r.status);
+ const tif=await GeoTIFF.fromArrayBuffer(await r.arrayBuffer()),im=await tif.getImage();
+ const w=im.getWidth(),h=im.getHeight(),ras=(await im.readRasters())[0];
+ let[x0,y0,x1,y1]=im.getBoundingBox();
+ if(Math.abs(x0-b.w)>Math.abs(x0-b.s)){[x0,y0]=[y0,x0];[x1,y1]=[y1,x1]}
+ const d=new Float32Array(w*h);for(let i=0;i<w*h;i++){const v=ras[i];d[i]=v<0&&v>-12000?-v:NaN}
+ const g={w,h,d,x0,y0,x1,y1};bathyCache.set(key,g);return g;
+}
+const gLL=(g,x,y)=>[g.y1-y/g.h*(g.y1-g.y0),g.x0+x/g.w*(g.x1-g.x0)];
+function drawBathy(g,lay,iso){
+ lay.clearLayers();iso.clearLayers();
+ const cv=document.createElement('canvas');cv.width=g.w;cv.height=g.h;const cx=cv.getContext('2d'),img=cx.createImageData(g.w,g.h);
+ let mx=0;for(let i=0;i<g.d.length;i++){const v=g.d[i];if(isNaN(v))continue;if(v>mx)mx=v;const c=rampColor(v);img.data.set([c[0],c[1],c[2],215],i*4)}
+ cx.putImageData(img,0,0);
+ L.imageOverlay(cv.toDataURL(),[[g.y0,g.x0],[g.y1,g.x1]],{interactive:false}).addTo(lay);
+ if(!window.d3||!d3.contours)return;
+ const T=[2,4,6,8,10,12,15,20,25,30,40,50,60,80,100,150,200].filter(t=>t<mx);
+ const vals=Array.from(g.d,v=>isNaN(v)?-1:v);
+ const edge=(x,y)=>x<=.5||y<=.5||x>=g.w-.5||y>=g.h-.5;
+ for(const c of d3.contours().size([g.w,g.h]).thresholds(T)(vals)){
+  const major=[10,20,30,50,100].includes(c.value);let labels=0;
+  for(const poly of c.coordinates)for(const ring of poly){
+   let seg=[];const segs=[];for(const[x,y]of ring){if(edge(x,y)){if(seg.length>3)segs.push(seg);seg=[]}else seg.push(gLL(g,x,y))}if(seg.length>3)segs.push(seg);
+   for(const sg of segs){
+    L.polyline(sg,{color:'#06223f',weight:major?1.6:.8,opacity:major?.75:.45,interactive:false,smoothFactor:1.5}).addTo(iso);
+    if(sg.length>30&&labels<3){labels++;L.marker(sg[Math.floor(sg.length/2)],{icon:L.divIcon({className:'',html:`<span class="isol">${c.value}</span>`,iconSize:null}),interactive:false}).addTo(iso)}
+   }
+  }
+ }
+}
+const pill=(cls,txt)=>L.divIcon({className:'',html:`<div class="pt pt-${cls}">${esc(txt)}</div>`,iconSize:null});
+function targetBtn(ll,d){return kayak()&&d!=null?`<br><button type="button" data-target="${ll[0].toFixed(5)},${ll[1].toFixed(5)},${Math.round(d)}">Scarroccia su questo punto</button>`:''}
+function drawHot(g,hot){
+ hot.clearLayers();
+ const{w,h,d}=g,at=(x,y)=>d[y*w+x],c1=[],c2=[];
+ const cell=(g.y1-g.y0)/h*110540;
+ for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){
+  const v=at(x,y);if(isNaN(v)||v<2||v>80)continue;
+  let mn=v,mxv=v;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const u=at(x+i,y+j);if(isNaN(u))continue;if(u<mn)mn=u;if(u>mxv)mxv=u}
+  const drop=mxv-mn;if(drop>=Math.max(3,.25*v))c1.push({x,y,v,mn,mx:mxv,s:drop/Math.sqrt(v)});
+  if(v>=3&&v<=60&&mn===v){let sum=0,n=0;for(const[i,j]of[[4,0],[-4,0],[0,4],[0,-4],[3,3],[3,-3],[-3,3],[-3,-3]]){const u=at(x+i,y+j);if(!isNaN(u)){sum+=u;n++}}
+   if(n===8){const m=sum/8;if(m-v>=Math.max(3,.2*v))c2.push({x,y,v,m,s:(m-v)/Math.sqrt(v)})}}
+ }
+ const nms=(a,k,r)=>{a.sort((p,q)=>q.s-p.s);const out=[];for(const p of a){if(out.every(o=>(o.x-p.x)**2+(o.y-p.y)**2>r*r))out.push(p);if(out.length>=k)break}return out};
+ for(const p of nms(c2,8,10)){const ll=gLL(g,p.x+.5,p.y+.5);
+  L.marker(ll,{icon:pill('secca','secca '+Math.round(p.v)+' m'),zIndexOffset:400}).bindPopup(`<strong>Secca a ${nf(p.v,0)} m</strong><br>Fondale intorno circa ${nf(p.m,0)} m.<br>${kayak()?'Dentici, pagelli, saraghi: vertical e slow jigging sul cappello, traina intorno, bolentino sul bordo.':'Se è a tiro di lancio: spinning e bolognese sul bordo della secca.'}<br><span class="note">Calcolata dal modello EMODnet (dettaglio circa 115 m).</span>${targetBtn(ll,p.v)}`).addTo(hot)}
+ for(const p of nms(c1,12,8)){const ll=gLL(g,p.x+.5,p.y+.5);
+  L.marker(ll,{icon:pill('bordo','cambio '+Math.round(p.mn)+'-'+Math.round(p.mx)+' m'),zIndexOffset:300}).bindPopup(`<strong>Cambio di fondale</strong><br>Da ${nf(p.mn,0)} a ${nf(p.mx,0)} m in circa ${Math.round(cell*4)} m.<br>${kayak()?'Fai scarrocciare il jig lungo il bordo, o passa in traina parallelo alla linea.':'I predatori cacciano lungo il gradino: lancia oltre e recupera verso il bordo.'}<br><span class="note">Calcolato dal modello EMODnet.</span>${targetBtn(ll,(p.mn+p.mx)/2)}`).addTo(hot)}
+}
+const OSMT=[
+ [t=>/breakwater|groyne|pier/.test(t.man_made||''),'molo',t=>t.man_made==='groyne'?'pennello':t.man_made==='pier'?'pontile':'diga','Moli, dighe e pennelli: spinning all\'alba e al tramonto, bolognese, LRF e eging di notte sotto le luci. Pesca solo dove è consentito.'],
+ [t=>t.historic==='wreck'||t['seamark:type']==='wreck','relitto',()=>'relitto','Relitto: dentici, pagelli, gronghi e scorfani. Jigging e bolentino a scarroccio; attenzione a non incagliare.'],
+ [t=>/rock|obstruction/.test(t['seamark:type']||'')||t.natural==='reef','scoglio',()=>'scoglio','Scoglio o secca segnalata: saraghi, spigole e dentici intorno. Avvicinati con prudenza col mare formato.'],
+ [t=>t.leisure==='fishing','pesca',()=>'pesca','Punto di pesca segnalato sulla mappa.'],
+ [t=>t.natural==='cape','punta',()=>'punta','Punta: la corrente si accelera e porta il pesce foraggio. Ottima per spinning a pelagici e spigole.']
+];
+async function osmHot(b,lay){
+ const key=[b.s,b.w,b.n,b.e].map(v=>v.toFixed(2)).join(',');
+ let el=osmCache.get(key);
+ if(!el){const bb=`${b.s},${b.w},${b.n},${b.e}`;
+  const q=`[out:json][timeout:20];(way["man_made"~"^(breakwater|groyne|pier)$"](${bb});node["historic"="wreck"](${bb});node["seamark:type"~"^(wreck|rock|obstruction)$"](${bb});node["natural"="reef"](${bb});way["natural"="reef"](${bb});node["leisure"="fishing"](${bb});way["leisure"="fishing"](${bb});node["natural"="cape"](${bb}););out center tags 250;`;
+  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)return;el=(await r.json()).elements||[];osmCache.set(key,el)}catch(e){return}}
+ lay.clearLayers();
+ for(const e of el){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(lat==null)continue;
+  const ty=OSMT.find(x=>x[0](t));if(!ty)continue;
+  L.marker([lat,lon],{icon:pill(ty[1],t.name?ty[2](t)+' · '+t.name:ty[2](t)),zIndexOffset:200}).bindPopup(`<strong>${esc(t.name||ty[2](t))}</strong><br>${ty[3]}<br><span class="note">Da OpenStreetMap.</span>`).addTo(lay)}
+}
+function drawCatches(lay){
+ lay.clearLayers();
+ for(const e of log){if(e.lat==null)continue;
+  L.marker([e.lat,e.lon],{icon:pill('cattura',e.sp+(e.size?' '+e.size:'')),zIndexOffset:600}).bindPopup(`<strong>${esc(e.sp)}</strong>${e.size?' · '+esc(e.size):''}<br>${esc(new Date(e.ts).toLocaleString('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))} · ${esc(e.tech)}${e.bait?'<br>'+esc(e.bait):''}<br><span class="note">${esc(e.cond)}</span>`).addTo(lay)}
+}
+const catchLayers=[];
+function attachBathy(m){
+ const bat=L.layerGroup().addTo(m),iso=L.layerGroup().addTo(m),hot=L.layerGroup().addTo(m),osm=L.layerGroup().addTo(m),cat=L.layerGroup().addTo(m);
+ catchLayers.push(cat);drawCatches(cat);
+ const note=L.control({position:'bottomleft'});note.onAdd=()=>{const dv=L.DomUtil.create('div','mapnote');return dv};note.addTo(m);
+ const say=t=>{const dv=note.getContainer();dv.textContent=t;dv.style.display=t?'':'none'};
+ let tm=null,last='';
+ const run=async()=>{
+  if(m.getZoom()<11){bat.clearLayers();iso.clearLayers();hot.clearLayers();osm.clearLayers();last='';say('Avvicinati per vedere fondali, isobate e hot points');return}
+  const c=m.getCenter(),bb=m.getBounds(),sn=v=>Math.round(v*40)/40;
+  const hw=Math.min(.25,(bb.getEast()-bb.getWest())*.65),hh=Math.min(.18,(bb.getNorth()-bb.getSouth())*.65);
+  const b={w:sn(c.lng-hw),e:sn(c.lng+hw),s:sn(c.lat-hh),n:sn(c.lat+hh)},key=JSON.stringify(b);
+  if(key===last)return;last=key;say('Carico i fondali…');
+  loadScript('vendor/d3-array.min.js').then(()=>loadScript('vendor/d3-contour.min.js')).catch(()=>{});
+  osmHot(b,osm);
+  try{const g=await bathyGrid(b);await libs['vendor/d3-contour.min.js']?.catch(()=>{});if(key!==last)return;drawBathy(g,bat,iso);drawHot(g,hot);say('')}catch(e){say('Fondali non disponibili in questo momento')}
+ };
+ m.on('moveend',()=>{clearTimeout(tm);tm=setTimeout(run,450)});setTimeout(run,300);
+ return{'Fondali':bat,'Isobate':iso,'Hot points dai fondali':hot,'Moli, relitti e scogli':osm,'Le mie catture':cat};
+}
+async function planTo(ll,depth,info={}){
+ if(prefs.view!=='map')setView('map');
+ initSpotMap();
+ const W=weatherNow(lastPos||ll);if(!W){$('smMsg').textContent='Mancano le previsioni: riprova tra poco.';return}
+ const D=driftAt(W.h),pass=Math.max(1,+prefs.pass||5),lead=Math.min(D.sp*.5144*pass*60,600);
+ const start=D.sp<.05?ll:offsetLL(ll,(D.dir+180)%360,lead),end=D.sp<.05?ll:offsetLL(ll,D.dir,lead*.6);
+ plan={me:lastPos||ll,best:{ll,d:depth,grad:info.grad||0,mine:!!info.mine},start,end,D,depth};
+ prefs.depth=Math.round(depth);savePrefs();$('depth').value=prefs.depth;
+ drawPlan();
+ if(lastPos)updateGo();else{$('smMsg').innerHTML=`Parti dal segnaposto "Parti da qui", ${Math.round(lead)} m a ${dirAbbr((D.dir+180)%360)} del punto, e lasciati scarrocciare verso ${dirAbbr(D.dir)} a ${nf(D.sp)} nodi.`;if(watchId==null)locate()}
+}
+
 /* ---------- punto di scarroccio ideale ---------- */
 const DEPTHS={traina:[3,15],jig:[20,60],bolen:[10,40],kspin:[2,10],kegi:[3,15]};
 const depthCache=new Map();
@@ -542,11 +651,7 @@ async function findDrift(){
  }
  ok.sort((a,b)=>b.sc-a.sc);const best=ok[0];
  if(best.sc<.15){$('smMsg').textContent=`Nessun fondale tra ${rng[0]} e ${rng[1]} m a distanza ragionevole. Prova un'altra tecnica o spostati.`;return}
- const pass=Math.max(1,+prefs.pass||5),mps=D.sp*.5144,lead=Math.min(Math.max(mps*pass*60,0),600);
- const start=D.sp<.05?best.ll:offsetLL(best.ll,(D.dir+180)%360,lead),end=D.sp<.05?best.ll:offsetLL(best.ll,D.dir,lead*.6);
- plan={me,best,start,end,D,rng,depth:best.d};
- prefs.depth=Math.round(best.d);savePrefs();$('depth').value=prefs.depth;
- drawPlan();updateGo();
+ planTo(best.ll,best.d,{grad:best.grad,mine:best.mine});
 }
 function drawPlan(){
  if(!smap||!plan)return;
@@ -603,13 +708,14 @@ document.addEventListener('click',async e=>{
  if(b.dataset.v){setView(b.dataset.v);return}
  if(b.dataset.open){prefs.spot=b.dataset.open;savePrefs();renderControls();const at=b.dataset.at;setView('prev');await load();if(data&&at){const k=data.hours.findIndex(x=>x.ts===at);if(k>=0){sel=k;renderHeat();renderDetail()}}return}
  if(b.dataset.here){const[la,lo]=b.dataset.here.split(',').map(Number);addSpotHere(la,lo);return}
+ if(b.dataset.target){const[la,lo,dd]=b.dataset.target.split(',').map(Number);planTo([la,lo],dd);return}
  if(b.id==='smLocate'){locate();return}
  if(b.id==='smDrift'){findDrift();return}
  if(b.id==='smClear'){plan=null;if(driftLayer)driftLayer.clearLayers();$('smMsg').textContent='';return}
  if(b.dataset.m){prefs.mode=b.dataset.m;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.t){prefs.tech[prefs.mode]=b.dataset.t;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.i){sel=+b.dataset.i;renderHeat();renderDetail();if(b.classList.contains('w'))$('ora').scrollIntoView({block:'start'});return}
- if(b.dataset.del){log=log.filter(x=>x.id!==b.dataset.del);store.set('pa-diario-v1',log);renderLog();return}
+ if(b.dataset.del){log=log.filter(x=>x.id!==b.dataset.del);store.set('pa-diario-v1',log);renderLog();catchLayers.forEach(drawCatches);return}
  if(b.dataset.delrod){gear.rods=gear.rods.filter(x=>x.id!==b.dataset.delrod);store.set('pa-gear-v1',gear);renderAll();return}
  if(b.dataset.dellure){gear.lures=gear.lures.filter(x=>x.id!==b.dataset.dellure);store.set('pa-gear-v1',gear);renderAll();return}
  if(b.id==='useDepth'){prefs.depth=+b.dataset.d;savePrefs();$('depth').value=prefs.depth;renderAll();$('depthOut').insertAdjacentHTML('beforeend',' <span class="note">Impostata.</span>');return}
@@ -644,10 +750,12 @@ $('cFace').innerHTML=FACES.map(f=>`<option value="${f[1]}">${f[0]}</option>`).jo
 $('lgSp').innerHTML=Object.entries(SP).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'<option value="altro">Altro</option>';
 $('rT').innerHTML=ROD_USES.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('');
 $('lT').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-$('logForm').addEventListener('submit',e=>{
- e.preventDefault();const v=$('lgSp').value;
- log.push({id:String(Date.now()),ts:Date.now(),spot:spot().n,tech:tech().n,sp:v==='altro'?'Altro':SP[v].n,size:$('lgSize').value.trim(),bait:$('lgBait').value.trim(),note:$('lgNote').value.trim(),cond:condNow()});
- store.set('pa-diario-v1',log);$('lgSize').value=$('lgBait').value=$('lgNote').value='';renderLog();
+$('logForm').addEventListener('submit',async e=>{
+ e.preventDefault();const v=$('lgSp').value,btn=e.target.querySelector('button');btn.disabled=true;
+ let pos=lastPos;
+ if(!pos&&navigator.geolocation)pos=await new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),()=>ok(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000}));
+ log.push({id:String(Date.now()),ts:Date.now(),spot:spot().n,tech:tech().n,sp:v==='altro'?'Altro':SP[v].n,size:$('lgSize').value.trim(),bait:$('lgBait').value.trim(),note:$('lgNote').value.trim(),cond:condNow(),lat:pos?+pos[0].toFixed(5):null,lon:pos?+pos[1].toFixed(5):null});
+ store.set('pa-diario-v1',log);$('lgSize').value=$('lgBait').value=$('lgNote').value='';btn.disabled=false;renderLog();catchLayers.forEach(drawCatches);
 });
 $('rodForm').addEventListener('submit',e=>{
  e.preventDefault();const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:null};
