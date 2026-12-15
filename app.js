@@ -60,11 +60,11 @@ function driftAt(h){
  const vx=wkn*Math.sin(toR(wdTo))+ckn*Math.sin(toR(cdTo)),vy=wkn*Math.cos(toR(wdTo))+ckn*Math.cos(toR(cdTo));
  return{wkn,wdTo,ckn,cdTo,sp:Math.hypot(vx,vy),dir:(Math.atan2(vx,vy)*180/Math.PI+360)%360};
 }
-function contexts(){
- const H=data.hours,n=H.length,s=spot();
+function contexts(D=data,s=spot()){
+ const H=D.hours,n=H.length;
  let maxRate=0;for(let i=1;i<n-1;i++){if(H[i+1].Z!=null&&H[i-1].Z!=null)maxRate=Math.max(maxRate,Math.abs(H[i+1].Z-H[i-1].Z)/2)}
  return H.map((h,i)=>{
-  const d=parseLocal(h.ts),mid=new Date(d.getTime()+18e5),su=data.sun[h.ts.slice(0,10)];
+  const d=parseLocal(h.ts),mid=new Date(d.getTime()+18e5),su=D.sun[h.ts.slice(0,10)];
   let ph='giorno',mm=999,which='';
   if(su){const sr=parseLocal(su.sr),ss=parseLocal(su.ss),a=(mid-sr)/6e4,b=(mid-ss)/6e4;mm=Math.min(Math.abs(a),Math.abs(b));which=Math.abs(a)<Math.abs(b)?'alba':'tramonto';ph=mm<=75?'tw':(mid<sr||mid>ss)?'notte':'giorno'}
   const back=k=>H.slice(Math.max(0,i-k),i);
@@ -77,8 +77,8 @@ function contexts(){
   return{d,ph,mm,which,prevMax,murky:max36>1.2||rain24>8,rain24,dP,hTr,zr,maxRate,rel,on:rel<=60,off:rel>=120,mo:moon(mid),month:d.getMonth()+1};
  });
 }
-function scoreP(P,h,c){
- const s=spot(),kay=kayak(),f={};
+function scoreP(P,h,c,s=spot()){
+ const kay=kayak(),f={};
  if(h.H==null)f.mare=.7;else{const[lo,hi]=P.w;f.mare=h.H>=lo&&h.H<=hi?1:h.H<lo?Math.max(.4,1-(lo-h.H)/Math.max(lo,.1)*.6):Math.max(0,1-(h.H-hi)/(P.wM-hi))}
  f.vento=h.W<=P.wo?1:h.W>=P.wx?0:1-.9*(h.W-P.wo)/(P.wx-P.wo);
  if(P.id==='spin'&&h.W<3)f.vento*=.85;
@@ -162,12 +162,12 @@ function itemHtml(it,h,c,useId){
 
 /* ---------- rendering principale ---------- */
 function renderControls(){
- const sp=spots(),regs=[...new Set(sp.map(s=>s.r))];
- $('spot').innerHTML=regs.map(r=>`<optgroup label="${esc(r)}">`+sp.filter(s=>s.r===r).map(s=>`<option value="${esc(s.id)}"${s.id===prefs.spot?' selected':''}>${esc(s.n)}</option>`).join('')+'</optgroup>').join('');
+ $('spotName').textContent=spot().n;
  for(const m of['riva','kayak'])$('m-'+m).setAttribute('aria-pressed',prefs.mode===m);
  $('techs').innerHTML=TECH[prefs.mode].map(t=>`<button class="chip" type="button" data-t="${t.id}" aria-pressed="${t.id===tech().id}">${t.n}</button>`).join('');
  $('lgNo').style.display=kayak()?'':'none';
  $('driftSec').style.display=kayak()?'':'none';
+ document.body.classList.toggle('kay',kayak());
 }
 function cellColor(sc){return sc>=78?'var(--buoy)':`color-mix(in srgb,var(--sea2) ${Math.round(Math.max(0,sc-15)/63*100)}%,var(--cell0))`}
 function nowIndex(){const now=new Date();let best=0;data.hours.forEach((h,i)=>{if(parseLocal(h.ts)<=now)best=i});return best}
@@ -352,11 +352,14 @@ function initMap(){
  if(map||!window.L)return;
  const s=spot();
  map=L.map('map',{tap:true}).setView([s.lat,s.lon],12);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
- const bat=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean_multicolour',format:'image/png',transparent:true,opacity:.55,attribution:'EMODnet Bathymetry'}).addTo(map);
- const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true});
+ const at='<a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>';
+ const rel=L.tileLayer('https://tiles.emodnet-bathymetry.eu/latest/mean_atlas_land/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:11,maxZoom:18,attribution:at}).addTo(map);
+ const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'});
+ const col=L.tileLayer('https://tiles.emodnet-bathymetry.eu/v12/mean_multicolour/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:11,maxZoom:18,opacity:.6,attribution:at});
+ const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true,attribution:at}).addTo(map);
+ const sea=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenSeaMap'});
  sonarLayer=L.layerGroup().addTo(map);
- L.control.layers(null,{'Batimetria EMODnet':bat,'Isobate':iso,'Mie misure':sonarLayer},{collapsed:true}).addTo(map);
+ L.control.layers({'Rilievo dei fondali':rel,'Mappa stradale':osm},{'Profondità a colori':col,'Isobate':iso,'Segnalamenti nautici':sea,'Mie misure':sonarLayer},{collapsed:true}).addTo(map);
  map.on('click',onMapClick);
  drawSonar();
 }
@@ -414,6 +417,155 @@ function addSonar(pts){
  if(!store.set('pa-sonar-v1',sonar)){sonar=sonar.slice(-40000);store.set('pa-sonar-v1',sonar)}
 }
 
+
+/* ---------- modalità mappa degli spot ---------- */
+let lastPos=null,driftLayer=null,plan=null;
+let smap=null,smLayer=null,meMarker=null,allD=null,allAt=0,allBusy=false,watchId=null,firstFix=true;
+function scoreHex(sc){if(sc>=78)return'#ff5b2e';const t=clamp((sc-15)/63,0,1),a=[228,238,240],b=[14,116,134];return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function setView(v){
+ prefs.view=v;savePrefs();document.body.classList.toggle('mv',v==='map');
+ for(const x of['prev','map'])$('v-'+x).setAttribute('aria-pressed',(v==='map')===(x==='map'));
+ document.querySelector('.tabbar a[data-tab=map]').setAttribute('aria-current',v==='map');
+ if(v==='map'){initSpotMap();setTimeout(()=>smap&&smap.invalidateSize(),50);loadAll()}
+ window.scrollTo(0,0);
+}
+function initSpotMap(){
+ if(smap||!window.L)return;
+ const s=spot();
+ smap=L.map('smap',{tap:true,zoomSnap:.5}).setView([s.lat,s.lon],8);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(smap);
+ const at='<a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>';
+ const rel=L.tileLayer('https://tiles.emodnet-bathymetry.eu/latest/mean_atlas_land/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:11,maxZoom:18,attribution:at});
+ const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true,attribution:at});
+ smLayer=L.layerGroup().addTo(smap);
+ L.control.layers(null,{'Rilievo dei fondali':rel,'Isobate':iso,'Spot':smLayer},{collapsed:true}).addTo(smap);
+ smap.on('zoomend',()=>{if(smap.getZoom()>=11&&!smap.hasLayer(iso))iso.addTo(smap)});
+ smap.on('click',e=>{
+  const{lat,lng}=e.latlng;
+  L.popup().setLatLng(e.latlng).setContent(`<div>${nf(lat,4)}, ${nf(lng,4)}</div><button type="button" data-here="${lat.toFixed(4)},${lng.toFixed(4)}">Pesca qui</button>`).openOn(smap);
+ });
+}
+async function loadAll(force){
+ const list=spots();
+ if(allBusy)return;
+ if(!force&&allD&&allD.n===list.length&&Date.now()-allAt<60*6e4){renderSpotMap();return}
+ allBusy=true;$('smMsg').textContent='Carico le previsioni di tutti gli spot…';
+ try{
+  const q=`latitude=${list.map(s=>s.lat).join(',')}&longitude=${list.map(s=>s.lon).join(',')}&timezone=Europe%2FRome&past_days=1&forecast_days=7`;
+  const[u1,u2]=urls({lat:0,lon:0}).map(u=>u.replace(/latitude=[^&]*&longitude=[^&]*&timezone=Europe%2FRome&past_days=1&forecast_days=7/,q));
+  const f=await getJ(u1);let m=null;try{m=await getJ(u2)}catch(e){}
+  const F=Array.isArray(f)?f:[f],M=m?(Array.isArray(m)?m:[m]):[];
+  allD={n:list.length,spots:list.map((s,i)=>{const D=build(F[i],M[i]||null);return{s,D,C:contexts(D,s)}})};allAt=Date.now();
+  if(!plan)$('smMsg').textContent='';
+ }catch(e){$('smMsg').textContent='Non riesco a scaricare le previsioni degli spot. Riprova più tardi.';allBusy=false;return}
+ allBusy=false;renderSpotMap();
+}
+function renderSpotMap(){
+ if(!allD||!smap)return;
+ const T=tech(),when=$('smWhen').value,ref=allD.spots[0].D.hours,now=new Date();
+ let i0=0;ref.forEach((h,i)=>{if(parseLocal(h.ts)<=now)i0=i});
+ const r=$('smHour');r.max=ref.length-1-i0;const off=Math.min(+r.value,+r.max),ts=ref[i0+off].ts,dt=parseLocal(ts);
+ r.disabled=when!=='ora';
+ $('smHourLbl').textContent=when==='ora'?`${DAYS[dt.getDay()]} ${dt.getDate()}, ore ${dt.getHours()}:00${off===0?' · adesso':''}`:when==='24'?'Miglior ora nelle prossime 24 ore':'Miglior ora nei prossimi 7 giorni';
+ $('smTitle').textContent=`${T.n}: punteggio degli spot`;
+ smLayer.clearLayers();
+ for(const{s,D,C}of allD.spots){
+  let idx=D.hours.findIndex(h=>h.ts===ts);if(idx<0)continue;
+  let res=scoreP(T,D.hours[idx],C[idx],s);
+  if(when!=='ora'){const end=when==='24'?idx+24:D.hours.length;for(let j=idx;j<Math.min(end,D.hours.length);j++){const x=scoreP(T,D.hours[j],C[j],s);if(x.sc>res.sc){res=x;idx=j}}}
+  const h=D.hours[idx],c=C[idx],when2=parseLocal(h.ts),no=kayak()&&res.sf.l===2;
+  const icon=L.divIcon({className:'',html:`<div class="mk${res.sc<45?' lo':''}${no?' no':''}" style="background:${scoreHex(res.sc)}">${res.sc}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
+  const why=[];if(res.scad)why.push('mare in scaduta');if(c.ph==='tw')why.push(c.which==='alba'?'alba':'tramonto');if(h.H!=null)why.push(`onda ${nf(h.H)} m`);why.push(`vento ${nf(h.W,0)} kn ${dirAbbr(h.WD)}`);if(h.SST!=null)why.push(`acqua ${nf(h.SST,0)} °C`);
+  L.marker([s.lat,s.lon],{icon,title:s.n,zIndexOffset:res.sc*10}).bindPopup(`<strong>${esc(s.n)}</strong><br><b class="sc">${res.sc}</b> ${VERD(res.sc)}<br>${DAYS[when2.getDay()]} ${when2.getDate()}, ore ${when2.getHours()}:00<br>${esc(why.join(', '))}${no?'<br><span style="color:#c4221b">Kayak sconsigliato: '+esc(res.sf.m[0]||'')+'</span>':''}<br><button type="button" data-open="${esc(s.id)}" data-at="${esc(h.ts)}">Scegli questo spot</button>`).addTo(smLayer);
+ }
+}
+function locate(){
+ if(!navigator.geolocation){$('smMsg').textContent='Posizione non disponibile su questo browser.';return}
+ if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;if(meMarker){meMarker.remove();meMarker=null}$('smLocate').textContent='La mia posizione';return}
+ firstFix=true;$('smMsg').textContent='Cerco la posizione…';$('smLocate').textContent='Nascondi posizione';
+ watchId=navigator.geolocation.watchPosition(p=>{
+  const ll=[p.coords.latitude,p.coords.longitude];lastPos=ll;updateGo();
+  if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:5000}).addTo(smap);else meMarker.setLatLng(ll);
+  const near=spots().map(s=>({s,d:smap.distance(ll,[s.lat,s.lon])})).sort((a,b)=>a.d-b.d)[0];
+  if(!plan)$('smMsg').textContent=`Sei a ${nf(near.d/1000)} km da ${near.s.n}. Precisione ${Math.round(p.coords.accuracy)} m.`;
+  if(firstFix){smap.setView(ll,Math.max(smap.getZoom(),11));firstFix=false}
+ },()=>{$('smMsg').textContent='Posizione non concessa: abilitala per Safari nelle impostazioni dell\'iPhone.';$('smLocate').textContent='La mia posizione';watchId=null},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+}
+function addSpotHere(lat,lon){
+ const near=SPOTS.map(s=>({s,d:Math.hypot(s.lat-lat,(s.lon-lon)*Math.cos(lat*Math.PI/180))})).sort((a,b)=>a.d-b.d)[0].s;
+ const id='c-'+Date.now();custom.push({id,n:`Punto ${nf(lat,3)}, ${nf(lon,3)}`,r:'I miei spot',lat,lon,f:near.f,b:near.b});store.set('pa-spots-v1',custom);
+ prefs.spot=id;savePrefs();renderControls();allD=null;setView('prev');load();
+}
+
+
+/* ---------- punto di scarroccio ideale ---------- */
+const DEPTHS={traina:[3,15],jig:[20,60],bolen:[10,40],kspin:[2,10],kegi:[3,15]};
+const depthCache=new Map();
+async function emoDepth(lat,lon){
+ const k=lat.toFixed(4)+','+lon.toFixed(4);if(depthCache.has(k))return depthCache.get(k);
+ let d=null;try{const r=await fetch(`https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(${lon.toFixed(5)}%20${lat.toFixed(5)})`);if(r.ok){const j=await r.json();const v=j.avg??j.mean??j.depth;if(v!=null&&isFinite(v)&&v!==0)d=Math.abs(v)}}catch(e){}
+ depthCache.set(k,d);return d;
+}
+function offsetLL(ll,brg,m){const R=6371000,b=brg*Math.PI/180,la=ll[0]*Math.PI/180,lo=ll[1]*Math.PI/180,d=m/R;const la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(b));const lo2=lo+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));return[la2*180/Math.PI,lo2*180/Math.PI]}
+function bearing(a,b){const la1=a[0]*Math.PI/180,la2=b[0]*Math.PI/180,dl=(b[1]-a[1])*Math.PI/180;return(Math.atan2(Math.sin(dl)*Math.cos(la2),Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dl))*180/Math.PI+360)%360}
+function weatherNow(ll){
+ let src=null;
+ if(allD){const n=allD.spots.map(x=>({x,d:smap.distance(ll,[x.s.lat,x.s.lon])})).sort((a,b)=>a.d-b.d)[0];src=n.x}
+ const D=src?src.D:data;if(!D)return null;
+ const now=new Date();let i=0;D.hours.forEach((h,k)=>{if(parseLocal(h.ts)<=now)i=k});
+ return{h:D.hours[i],c:src?src.C[i]:(an?an[i]:null),s:src?src.s:spot()};
+}
+async function findDrift(){
+ if(!kayak()){$('smMsg').textContent='Il punto di scarroccio è per la pesca in kayak: scegli Kayak in alto.';return}
+ if(!lastPos){$('smMsg').textContent='Prima attivo la tua posizione…';if(watchId==null)locate();const t0=Date.now();while(!lastPos&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,500));if(!lastPos)return}
+ const T=tech(),rng=DEPTHS[T.id]||[5,30],me=lastPos,W=weatherNow(me);
+ if(!W){$('smMsg').textContent='Mancano le previsioni: riprova tra poco.';return}
+ const{h}=W,D=driftAt(h),sf=W.c?safety(h,W.c,W.s,true):{l:0,m:[]};
+ if(sf.l===2){$('smMsg').textContent='Condizioni da kayak sconsigliate adesso: '+(sf.m[0]||'')+' Nessun punto proposto.';return}
+ const maxR=h.W>=10||sf.l===1?800:1500;
+ $('smMsg').textContent=`Cerco un fondale tra ${rng[0]} e ${rng[1]} m entro ${maxR>=1000?nf(maxR/1000)+' km':maxR+' m'}…`;
+ const rings=[150,300,500,800,1100,1500].filter(r=>r<=maxR),brgs=Array.from({length:16},(_,k)=>k*22.5);
+ const pts=[{ll:me,r:0,b:0}];for(const r of rings)for(const b of brgs)pts.push({ll:offsetLL(me,b,r),r,b});
+ let next=0;const work=async()=>{while(next<pts.length){const p=pts[next++];const mine=mySonarAt(p.ll[0],p.ll[1]);p.d=mine?mine.d:await emoDepth(p.ll[0],p.ll[1]);p.mine=!!mine}};
+ await Promise.all(Array.from({length:6},work));
+ const myD=pts[0].d,ok=pts.filter(p=>p.d!=null&&p.r>0);
+ if(!ok.length){$('smMsg').textContent='Non trovo dati di profondità qui intorno.';return}
+ const at=(r,b)=>pts.find(p=>p.r===r&&p.b===b);
+ for(const p of ok){
+  const fit=p.d>=rng[0]&&p.d<=rng[1]?1:Math.max(0,1-Math.min(Math.abs(p.d-rng[0]),Math.abs(p.d-rng[1]))/(rng[1]-rng[0]+5));
+  const ri=rings.indexOf(p.r),nb=[at(rings[ri-1],p.b),at(rings[ri+1],p.b),at(p.r,(p.b+22.5)%360),at(p.r,(p.b+337.5)%360)].filter(x=>x&&x.d!=null);
+  const grad=nb.length?Math.max(...nb.map(x=>Math.abs(x.d-p.d)))/Math.max(4,p.d*.3):0;
+  let sc=fit*(1+.6*Math.min(1,grad))*(1-.35*p.r/maxR);
+  if(W.c&&W.c.off&&h.W>=5&&myD!=null&&p.d>myD)sc*=.6;
+  if(p.mine)sc*=1.1;
+  p.sc=sc;p.grad=grad;
+ }
+ ok.sort((a,b)=>b.sc-a.sc);const best=ok[0];
+ if(best.sc<.15){$('smMsg').textContent=`Nessun fondale tra ${rng[0]} e ${rng[1]} m a distanza ragionevole. Prova un'altra tecnica o spostati.`;return}
+ const pass=Math.max(1,+prefs.pass||5),mps=D.sp*.5144,lead=Math.min(Math.max(mps*pass*60,0),600);
+ const start=D.sp<.05?best.ll:offsetLL(best.ll,(D.dir+180)%360,lead),end=D.sp<.05?best.ll:offsetLL(best.ll,D.dir,lead*.6);
+ plan={me,best,start,end,D,rng,depth:best.d};
+ prefs.depth=Math.round(best.d);savePrefs();$('depth').value=prefs.depth;
+ drawPlan();updateGo();
+}
+function drawPlan(){
+ if(!smap||!plan)return;
+ if(!driftLayer)driftLayer=L.layerGroup().addTo(smap);driftLayer.clearLayers();
+ const{best,start,end}=plan;
+ L.polyline([start,best.ll,end],{color:'#ff5b2e',weight:4,dashArray:'2 8',lineCap:'round'}).addTo(driftLayer);
+ L.circleMarker(best.ll,{radius:12,color:'#ff5b2e',weight:4,fillOpacity:.15}).bindTooltip(`Punto: ${nf(best.d)} m`,{permanent:true,direction:'right'}).addTo(driftLayer);
+ L.marker(start,{icon:L.divIcon({className:'',html:'<div class="mk" style="background:#0e7486;width:28px;height:28px;font-size:13px">↓</div>',iconSize:[28,28],iconAnchor:[14,14]})}).bindTooltip('Parti da qui',{permanent:true,direction:'top',offset:[0,-12]}).addTo(driftLayer);
+ if(lastPos)L.polyline([lastPos,start],{color:'#2a7bff',weight:3,opacity:.8}).addTo(driftLayer);
+ smap.fitBounds(L.latLngBounds([plan.me,start,best.ll,end]).pad(.35));
+}
+function updateGo(){
+ if(!plan||!lastPos||!smap)return;
+ const dist=smap.distance(lastPos,plan.start),brg=bearing(lastPos,plan.start),D=plan.D,pass=Math.max(1,+prefs.pass||5);
+ if(driftLayer){driftLayer.eachLayer(l=>{if(l instanceof L.Polyline&&l.options.color==='#2a7bff')l.setLatLngs([lastPos,plan.start])})}
+ $('smMsg').innerHTML=dist<25?`<strong>Sei sul punto di partenza.</strong> Smetti di pagaiare: la deriva (${nf(D.sp)} nodi verso ${dirAbbr(D.dir)}) ti porta sopra il fondale di ${nf(plan.depth)} m in circa ${nf(pass,0)} minuti.`:
+  `<strong>Vai ${dist<1000?Math.round(dist)+' m':nf(dist/1000)+' km'} verso ${dirAbbr(brg)} (${Math.round(brg)}°)</strong>, poi lasciati scarrocciare verso ${dirAbbr(D.dir)} a ${nf(D.sp)} nodi: passi sul fondale di ${nf(plan.depth)} m ${plan.best.grad>.5?'(cambio di fondale) ':''}dopo circa ${nf(pass,0)} minuti. ${plan.best.mine?'Profondità dalle tue misure.':'Profondità dal modello EMODnet.'}`;
+}
+
 /* ---------- caricamento ---------- */
 async function load(){
  const s=spot(),key='pa-cache-'+s.id;
@@ -448,8 +600,14 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 /* ---------- eventi ---------- */
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.m){prefs.mode=b.dataset.m;savePrefs();renderControls();renderAll();return}
- if(b.dataset.t){prefs.tech[prefs.mode]=b.dataset.t;savePrefs();renderControls();renderAll();return}
+ if(b.dataset.v){setView(b.dataset.v);return}
+ if(b.dataset.open){prefs.spot=b.dataset.open;savePrefs();renderControls();const at=b.dataset.at;setView('prev');await load();if(data&&at){const k=data.hours.findIndex(x=>x.ts===at);if(k>=0){sel=k;renderHeat();renderDetail()}}return}
+ if(b.dataset.here){const[la,lo]=b.dataset.here.split(',').map(Number);addSpotHere(la,lo);return}
+ if(b.id==='smLocate'){locate();return}
+ if(b.id==='smDrift'){findDrift();return}
+ if(b.id==='smClear'){plan=null;if(driftLayer)driftLayer.clearLayers();$('smMsg').textContent='';return}
+ if(b.dataset.m){prefs.mode=b.dataset.m;savePrefs();renderControls();renderAll();renderSpotMap();return}
+ if(b.dataset.t){prefs.tech[prefs.mode]=b.dataset.t;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.i){sel=+b.dataset.i;renderHeat();renderDetail();if(b.classList.contains('w'))$('ora').scrollIntoView({block:'start'});return}
  if(b.dataset.del){log=log.filter(x=>x.id!==b.dataset.del);store.set('pa-diario-v1',log);renderLog();return}
  if(b.dataset.delrod){gear.rods=gear.rods.filter(x=>x.id!==b.dataset.delrod);store.set('pa-gear-v1',gear);renderAll();return}
@@ -481,7 +639,6 @@ document.addEventListener('click',async e=>{
   prefs.spot=id;savePrefs();renderControls();$('cMsg').textContent='Spot salvato.';load();
  }
 });
-$('spot').addEventListener('change',e=>{prefs.spot=e.target.value;savePrefs();load()});
 for(const[id,k]of[['depth','depth'],['passMin','pass'],['drogue','drogue']]){$(id).value=prefs[k];$(id).addEventListener('input',e=>{prefs[k]=e.target.value;savePrefs();if(data){renderDrift();renderSide();renderGroups()}})}
 $('cFace').innerHTML=FACES.map(f=>`<option value="${f[1]}">${f[0]}</option>`).join('');$('cFace').value='45';
 $('lgSp').innerHTML=Object.entries(SP).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'<option value="altro">Altro</option>';
@@ -514,5 +671,8 @@ setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(d
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-renderControls();renderLog();load();
+$('smWhen').addEventListener('change',renderSpotMap);
+$('smHour').addEventListener('input',renderSpotMap);
+document.querySelector('.tabbar').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.dataset.tab==='map'){e.preventDefault();setView('map')}else if(prefs.view==='map'){setView('prev');setTimeout(()=>{const t=document.querySelector(a.getAttribute('href'));t&&t.scrollIntoView()},30)}});
+renderControls();renderLog();load();setView(prefs.view==='map'?'map':'prev');
 }

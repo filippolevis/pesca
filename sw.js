@@ -1,5 +1,5 @@
 /* Cache dell'app per l'uso offline. Le previsioni sono salvate dall'app stessa. */
-const V='pa-v1';
+const V='pa-v2';
 const SHELL=['./','index.html','style.css','data.js','app.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

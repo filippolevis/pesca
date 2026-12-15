@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pesca Adriatico</title>
-<meta name="claude:search" content="App per pescatori del mar Adriatico che trasforma le previsioni di vento, onde, pressione, marea, corrente e temperatura dell'acqua in un punteggio di pesca ora per ora. Si sceglie lo spot, la pesca da riva o dal kayak e la tecnica, e si vedono finestre migliori, bersagli (cefalopodi, pelagici, predatori, sparidi), esche e grammature, attrezzatura ideale, scarroccio, mappa batimetrica e diario catture.">
+<meta name="claude:search" content="App per pescatori del mar Adriatico che trasforma le previsioni di vento, onde, pressione, marea, corrente e temperatura dell'acqua in un punteggio di pesca ora per ora. Si sceglie lo spot, la pesca da riva o dal kayak e la tecnica, e si vedono finestre migliori, bersagli (cefalopodi, pelagici, predatori, sparidi), mappa degli spot colorati per punteggio, esche e grammature, attrezzatura ideale, scarroccio, mappa batimetrica e diario catture.">
 <meta name="description" content="Previsioni di pesca per il mar Adriatico, da riva e dal kayak.">
 <meta name="theme-color" content="#0a4a5e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,10 +24,10 @@
  <div class="wrap">
   <div class="top">
    <div><h1>Pesca Adriatico</h1><div id="status">Carico le previsioni…</div></div>
-   <div class="row"><button class="hb" id="nowBtn" type="button">Adesso</button><button class="hb" id="reload" type="button">Aggiorna</button></div>
+   <div class="row"><div class="seg" role="group" aria-label="Vista"><button id="v-prev" data-v="prev" type="button">Previsioni</button><button id="v-map" data-v="map" type="button">Mappa</button></div><button class="hb" id="nowBtn" type="button">Adesso</button><button class="hb" id="reload" type="button">Aggiorna</button></div>
   </div>
   <div class="row">
-   <select id="spot" aria-label="Spot"></select>
+   <button type="button" class="hb spotbtn" id="spotBtn" data-v="map" aria-label="Cambia spot dalla mappa"><span id="spotName"></span><small>cambia sulla mappa</small></button>
    <div class="seg" role="group" aria-label="Tipo di pesca"><button id="m-riva" data-m="riva" type="button">Da riva</button><button id="m-kayak" data-m="kayak" type="button">Kayak</button></div>
   </div>
   <div class="row chips" id="techs" role="group" aria-label="Tecnica"></div>
@@ -35,6 +35,19 @@
 </header>
 
 <main>
+ <section class="band" id="spotmapSec"><div class="wrap">
+  <h2 id="smTitle">Mappa degli spot</h2>
+  <p class="note sub">Tocca un cerchio per scegliere lo spot, o un punto qualsiasi del mare per pescare lì.</p>
+  <div class="smbar">
+   <label for="smWhen" class="note">Mostra</label>
+   <select id="smWhen"><option value="ora">All'ora scelta</option><option value="24">Il meglio delle prossime 24 ore</option><option value="sett">Il meglio della settimana</option></select>
+   <input type="range" id="smHour" min="0" max="160" step="1" value="0" aria-label="Ora">
+   <span id="smHourLbl" class="smlbl"></span>
+  </div>
+  <div class="row mapbar"><button type="button" id="smLocate">La mia posizione</button><button type="button" id="smDrift" class="kay">Punto di scarroccio</button><button type="button" id="smClear" class="ghost kay">Togli percorso</button></div>
+  <div id="smMsg" aria-live="polite"></div>
+  <div id="smap" role="region" aria-label="Mappa degli spot"></div>
+ </div></section>
  <section class="band" id="ora"><div class="wrap grid">
   <div>
    <h2 id="heatTitle">Settimana</h2>
@@ -169,7 +182,7 @@
 </div></footer>
 
 <nav class="tabbar" aria-label="Sezioni">
- <a href="#ora">Ora</a><a href="#bersagli">Bersagli</a><a href="#mappa">Fondali</a><a href="#attrezzatura">Attrezzatura</a><a href="#diario">Diario</a>
+ <a href="#spotmapSec" data-tab="map">Mappa</a><a href="#ora">Ora</a><a href="#bersagli">Bersagli</a><a href="#mappa">Fondali</a><a href="#attrezzatura">Attrezzi</a><a href="#diario">Diario</a>
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
