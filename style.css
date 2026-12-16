@@ -35,6 +35,7 @@ button{min-height:44px;border-radius:10px;border:1px solid transparent;padding:8
 button:active{transform:scale(.98)}
 button:disabled{opacity:.6}
 button.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+button:not(.spotbtn),.filebtn{min-width:min-content}
 button.hb{background:transparent;border-color:#2d7085;color:#fff}
 header button.chip{background:transparent;border-color:#2d7085;color:#d8eef2;font-weight:500;border-radius:22px}
 header button.chip[aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff;font-weight:600}

@@ -498,11 +498,13 @@ const libs={},bathyCache=new Map(),osmCache=new Map();
 function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete libs[src];ko(new Error(src))};document.head.appendChild(e)}))}
 const RAMP=[[0,[246,240,190]],[2,[214,236,186]],[4,[170,224,190]],[6,[120,208,196]],[10,[64,182,201]],[15,[32,151,189]],[20,[26,123,176]],[30,[31,95,160]],[40,[42,74,143]],[60,[45,58,120]],[100,[36,31,90]],[200,[20,16,60]]];
 function rampColor(d){let i=1;while(i<RAMP.length-1&&d>RAMP[i][0])i++;const[a,ca]=RAMP[i-1],[b,cb]=RAMP[i],t=clamp((d-a)/(b-a),0,1);return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t))}
+const RES=1/960;// passo nativo EMODnet (1/16 di primo)
+function scaleQ(b){const nx=(b.e-b.w)/RES,ny=(b.n-b.s)/RES,k=Math.min(1,560/Math.max(nx,ny));if(k>=1)return'';const ax='http://www.opengis.net/def/axis/OGC/1/';return`&scalesize=${ax}i(${Math.round(nx*k)}),${ax}j(${Math.round(ny*k)})`}
 async function bathyGrid(b){
  const key=[b.s,b.w,b.n,b.e].map(v=>v.toFixed(3)).join(',');
  if(bathyCache.has(key))return bathyCache.get(key);
  await loadScript('vendor/geotiff.js');
- const u=`https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Long(${b.w.toFixed(4)},${b.e.toFixed(4)})&subset=Lat(${b.s.toFixed(4)},${b.n.toFixed(4)})&format=image/tiff`;
+ const u=`https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Long(${b.w.toFixed(4)},${b.e.toFixed(4)})&subset=Lat(${b.s.toFixed(4)},${b.n.toFixed(4)})&format=image/tiff`+scaleQ(b);
  const r=await fetch(u);if(!r.ok)throw new Error('wcs '+r.status);
  const tif=await GeoTIFF.fromArrayBuffer(await r.arrayBuffer()),im=await tif.getImage();
  const w=im.getWidth(),h=im.getHeight(),ras=(await im.readRasters())[0];
@@ -585,7 +587,7 @@ function attachBathy(m){
  const run=async()=>{
   if(m.getZoom()<11){bat.clearLayers();iso.clearLayers();hot.clearLayers();osm.clearLayers();last='';say('Avvicinati per vedere fondali, isobate e hot points');return}
   const c=m.getCenter(),bb=m.getBounds(),sn=v=>Math.round(v*40)/40;
-  const hw=Math.min(.25,(bb.getEast()-bb.getWest())*.65),hh=Math.min(.18,(bb.getNorth()-bb.getSouth())*.65);
+  const hw=Math.min(.7,(bb.getEast()-bb.getWest())*.65),hh=Math.min(.55,(bb.getNorth()-bb.getSouth())*.65);
   const b={w:sn(c.lng-hw),e:sn(c.lng+hw),s:sn(c.lat-hh),n:sn(c.lat+hh)},key=JSON.stringify(b);
   if(key===last)return;last=key;say('Carico i fondali…');
   const d3p=loadScript('vendor/d3-array.min.js').then(()=>loadScript('vendor/d3-contour.min.js')).catch(()=>{});
@@ -780,7 +782,7 @@ if('IntersectionObserver'in window){const mo=new IntersectionObserver(en=>{if(en
 setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(data)renderAll()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
 /* aggiornamenti: service worker sempre ricontrollato, ricarica quando cambia, controllo di versione */
-const APP_V=11;
+const APP_V=12;
 async function hardRefresh(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())}
 async function checkVersion(){try{const j=await fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());if(j.v>APP_V&&!$('updBar')){const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML='<span>È disponibile una nuova versione.</span><button type="button" id="updNow">Aggiorna ora</button>';document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
