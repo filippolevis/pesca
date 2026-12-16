@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pesca Adriatico</title>
-<meta name="claude:search" content="App per pescatori del mar Adriatico che trasforma le previsioni di vento, onde, pressione, marea, corrente e temperatura dell'acqua in un punteggio di pesca ora per ora. Si sceglie lo spot, la pesca da riva o dal kayak e la tecnica, e si vedono finestre migliori, bersagli (cefalopodi, pelagici, predatori, sparidi), mappa degli spot colorati per punteggio, esche e grammature, attrezzatura ideale, scarroccio, mappa batimetrica e diario catture.">
-<meta name="description" content="Previsioni di pesca per il mar Adriatico, da riva e dal kayak.">
+<title>Pesca, mari italiani</title>
+<meta name="claude:search" content="App per pescatori dei mari italiani (Adriatico, Ligure, Tirreno, Ionio, Sicilia e Sardegna) che trasforma le previsioni di vento, onde, pressione, marea, corrente e temperatura dell'acqua in un punteggio di pesca ora per ora. Si sceglie lo spot, la pesca da riva o dal kayak e la tecnica, e si vedono finestre migliori, bersagli (cefalopodi, pelagici, predatori, sparidi), mappa degli spot colorati per punteggio, esche e grammature, attrezzatura ideale, scarroccio, mappa batimetrica e diario catture.">
+<meta name="description" content="Previsioni di pesca per i mari italiani, da riva e dal kayak.">
 <meta name="theme-color" content="#0a4a5e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Pesca Adriatico">
+<meta name="apple-mobile-web-app-title" content="Pesca">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header class="band">
  <div class="wrap">
   <div class="top">
-   <div><h1>Pesca Adriatico</h1><div id="status">Carico le previsioni…</div></div>
+   <div><h1>Pesca</h1><div id="status">Carico le previsioni…</div></div>
    <div class="row"><button class="hb" id="nowBtn" type="button">Adesso</button><button class="hb" id="reload" type="button">Aggiorna</button></div>
   </div>
   <div class="row">
@@ -89,7 +89,7 @@
 
  <section class="band" id="mappa"><div class="wrap">
   <h2>Fondali</h2>
-  <p class="note sub">Fondali EMODnet con colori tarati sull'Adriatico, isobate e hot points (avvicinati con lo zoom). Importa le tracce del tuo ecoscandaglio per avere le tue misure dove sei passato. Tocca la mappa per leggere la profondità.</p>
+  <p class="note sub">Fondali EMODnet con colori tarati sui fondali costieri, isobate e hot points (avvicinati con lo zoom). Importa le tracce del tuo ecoscandaglio per avere le tue misure dove sei passato. Tocca la mappa per leggere la profondità.</p>
   <div id="map" role="region" aria-label="Mappa dei fondali"></div>
   <div class="row mapbar">
    <label class="filebtn">Importa ecoscandaglio<input id="sonarFile" type="file" accept=".csv,.txt,.gpx,.nmea,.log,text/csv,application/gpx+xml" multiple></label>
@@ -180,7 +180,7 @@
 
 <footer class="band"><div class="wrap">
  <p>Dati: <a href="https://open-meteo.com/">Open-Meteo</a> (modelli meteo europei e modello marino Copernicus per onde, temperatura dell'acqua, livello del mare e correnti) e <a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>. La risoluzione è di alcuni chilometri: sotto costa, nei porti e nelle lagune le condizioni reali possono essere diverse.</p>
- <p>Versione 14. <button type="button" class="ghost" id="forceUpd">Forza aggiornamento dell'app</button></p>
+ <p>Versione 15. <button type="button" class="ghost" id="forceUpd">Forza aggiornamento dell'app</button></p>
  <p>In kayak decidi sempre guardando il mare e i bollettini ufficiali (Meteomar, ARPA regionali, avvisi della Capitaneria). Giubbotto, fischietto, telefono in custodia stagna, luce a 360° prima dell'alba e dopo il tramonto. Rispetta misure minime, periodi di fermo e aree marine protette.</p>
 </div></footer>
 
@@ -189,7 +189,7 @@
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="data.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

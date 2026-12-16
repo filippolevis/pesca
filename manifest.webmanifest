@@ -1,7 +1,7 @@
 {
-  "name": "Pesca Adriatico",
+  "name": "Pesca, mari italiani",
   "short_name": "Pesca",
-  "description": "Previsioni di pesca per il mar Adriatico, da riva e dal kayak.",
+  "description": "Previsioni di pesca per i mari italiani, da riva e dal kayak.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

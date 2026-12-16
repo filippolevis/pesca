@@ -23,7 +23,7 @@ const kayak=()=>prefs.mode==='kayak';
 
 function parseLocal(s){const[d,t]=s.split('T');const[y,mo,da]=d.split('-').map(Number);const[h,mi]=(t||'00:00').split(':').map(Number);return new Date(y,mo-1,da,h,mi)}
 function angDiff(a,b){return Math.abs(((a-b)%360+540)%360-180)}
-function windName(d,lat){if(d==null)return'';const i=Math.round(d/45)%8;if(i===1&&lat>=42.3)return'Bora';return['Tramontana','Grecale','Levante','Scirocco','Ostro','Libeccio','Ponente','Maestrale'][i]}
+function windName(d,lat,lon){if(d==null)return'';const i=Math.round(d/45)%8;if(i===1&&lat>=42.3&&(lon==null||ADR(zoneOf(lat,lon))))return'Bora';return['Tramontana','Grecale','Levante','Scirocco','Ostro','Libeccio','Ponente','Maestrale'][i]}
 function dirAbbr(d){return d==null?'':['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8]}
 function moon(date){const p=(((date.getTime()/864e5-10962.76)/29.530588853)%1+1)%1;const k=(1-Math.cos(2*Math.PI*p))/2;const n=p<.03||p>.97?'Luna nuova':p<.22?'Luna crescente':p<.28?'Primo quarto':p<.47?'Gibbosa crescente':p<.53?'Luna piena':p<.72?'Gibbosa calante':p<.78?'Ultimo quarto':'Luna calante';return{p,k,n}}
 const gfmt=g=>g<10?nf(Math.round(g*2)/2):g<40?nf(Math.round(g),0):nf(Math.round(g/5)*5,0);
@@ -53,7 +53,9 @@ function demo(){
 }
 
 /* ---------- analisi ---------- */
-function speciesScore(id,month,sst){const s=SP[id];let f=s.m.includes(month)?1:.3;if(sst!=null){if(sst>=s.o[0]&&sst<=s.o[1])f*=1;else if(sst>=s.t[0]&&sst<=s.t[1])f*=.65;else f*=.15}return f}
+const zoneS=s=>s.z||(s.z=zoneOf(s.lat,s.lon));
+const spI=(id,s=spot())=>spInfo(id,zoneS(s));
+function speciesScore(id,month,sst,sp=spot()){const s=spI(id,sp);let f=(s.m.includes(month)?1:.3)*Math.max(.05,s.ab);if(sst!=null){if(sst>=s.o[0]&&sst<=s.o[1])f*=1;else if(sst>=s.t[0]&&sst<=s.t[1])f*=.65;else f*=.15}return f}
 function driftAt(h){
  const lee=prefs.drogue==='1'?.012:.03,toR=d=>d*Math.PI/180;
  const wkn=(h.W||0)*lee,wdTo=((h.WD||0)+180)%360,ckn=h.CV==null?0:h.CV/1.852,cdTo=h.CD||0;
@@ -87,7 +89,7 @@ function scoreP(P,h,c,s=spot()){
  f.luce=c.ph==='tw'?P.L.tw*(1-.12*c.mm/75):c.ph==='notte'?P.L.night:Math.min(1,P.L.day+(h.cc>65?.2:0));
  f.pressione=c.dP<-2.5?.45:c.dP<=-.4?1:c.dP<.5?.75:c.dP<2?.6:.45;
  f.marea=c.zr==null||c.maxRate<.005?.8:.6+.4*Math.min(1,Math.abs(c.zr)/c.maxRate);
- const ss=P.sp.map(id=>({id,v:speciesScore(id,c.month,h.SST)})).sort((a,b)=>b.v-a.v);
+ const ss=P.sp.map(id=>({id,v:speciesScore(id,c.month,h.SST,s)})).sort((a,b)=>b.v-a.v);
  f.stagione=Math.max(.15,(ss[0].v+(ss[1]?ss[1].v:ss[0].v))/2);
  for(const k in f)f[k]=clamp(f[k],.05,1);
  const W={mare:.22,vento:.2,luce:.22,pressione:.1,marea:.1,stagione:.16};
@@ -194,7 +196,7 @@ function reasons(h,a,P){
  else if(a.dP<-2.5)r.push(`Pressione in calo rapido (${nf(a.dP)} hPa in 3 ore): perturbazione in arrivo.`);
  else if(a.dP>=.5)r.push(`Pressione in aumento (+${nf(a.dP)} hPa in 3 ore): spesso il pesce è più apatico.`);
  if(a.zr!=null)r.push(Math.abs(a.zr)<.01?'Marea quasi ferma: cambio di marea vicino.':`Marea ${a.zr>0?'crescente':'calante'}: acqua in movimento.`);
- if(h.W>=3)r.push(`${windName(h.WD,s.lat)} ${nf(h.W,0)} kn, ${a.on?'dal mare verso terra':a.off?'da terra verso il largo':'parallelo alla costa'}.`);
+ if(h.W>=3)r.push(`${windName(h.WD,s.lat,s.lon)} ${nf(h.W,0)} kn, ${a.on?'dal mare verso terra':a.off?'da terra verso il largo':'parallelo alla costa'}.`);
  if(h.H!=null&&h.H>P.wM)r.push(`Mare troppo formato (${nf(h.H)} m) per questa pesca.`);
  if(h.W>P.wx)r.push('Vento troppo forte per pescare bene.');
  return r;
@@ -202,7 +204,7 @@ function reasons(h,a,P){
 function renderDetail(){
  const h=data.hours[sel],a=an[sel],s=spot(),kay=kayak(),su=data.sun[h.ts.slice(0,10)];
  const tiles=[
-  ['Vento',`${nf(h.W,0)} kn ${dirAbbr(h.WD)}`,`${windName(h.WD,s.lat)}, raffiche ${nf(h.G,0)} kn`],
+  ['Vento',`${nf(h.W,0)} kn ${dirAbbr(h.WD)}`,`${windName(h.WD,s.lat,s.lon)}, raffiche ${nf(h.G,0)} kn`],
   ['Mare',h.H==null?'–':`${nf(h.H)} m`,h.H==null?'dati non disponibili':`periodo ${nf(h.HP,0)} s, ${a.hTr>.05?'in aumento':a.hTr<-.05?'in calo':'stabile'}`],
   ['Pressione',`${nf(h.P,0)} hPa`,`${a.dP>0?'+':''}${nf(a.dP)} in 3 ore`],
   ['Acqua',h.SST==null?'–':`${nf(h.SST)} °C`,a.murky?'probabilmente torbida':'probabilmente limpida'],
@@ -233,7 +235,7 @@ function renderWins(){
 }
 function renderSide(){
  const a=an[sel],h=data.hours[sel],T=tech();
- $('species').innerHTML=a.ss.slice(0,4).map(x=>`<li class="sp"><b>${SP[x.id].n}</b><span class="pill">${x.v>=.9?'in stagione':x.v>=.5?'possibile':'fuori stagione'}</span><span>${SP[x.id].x}</span></li>`).join('');
+ $('species').innerHTML=a.ss.slice(0,4).map(x=>`<li class="sp"><b>${spI(x.id).n}</b><span class="pill">${x.v>=.9?'in stagione':x.v>=.5?'possibile':spI(x.id).ab<.3?'raro qui':'fuori stagione'}</span><span>${spI(x.id).x}</span></li>`).join('');
  $('lures').innerHTML=T.it.filter(it=>itemOk(it,h,a)).map(it=>itemHtml(it,h,a,T.id)).join('')+`<li class="sp"><b>Colori adesso</b><span>${colorText(a)}</span></li>`+(gear.lures.length||gear.rods.length?'':'<li class="note">Inserisci canne ed esche in Attrezzatura per vedere cosa usare tra le tue.</li>');
 }
 
@@ -254,7 +256,7 @@ function renderGroups(){
    <div class="days" aria-label="Massimo giornaliero">${days.map(d=>`<div class="${bw&&d.v===Math.max(...days.map(x=>x.v))?'top':''}" style="height:${Math.round(d.v/mx*100)}%" title="${d.v}"></div>`).join('')}</div>
    <div class="dlab">${days.map(d=>`<span>${DAYS[d.d.getDay()]}</span>`).join('')}</div>
    <p><strong>${VERD(cur.sc)} ora.</strong> Finestra migliore: ${bwTxt}. ${G.tech[mode]}.</p>
-   <ul class="plain">${cur.ss.slice(0,3).map(x=>`<li class="sp"><b>${SP[x.id].n}</b><span class="pill">${x.v>=.9?'in stagione':x.v>=.5?'possibile':'fuori stagione'}</span></li>`).join('')}</ul>
+   <ul class="plain">${cur.ss.slice(0,3).map(x=>`<li class="sp"><b>${spI(x.id).n}</b><span class="pill">${x.v>=.9?'in stagione':x.v>=.5?'possibile':spI(x.id).ab<.3?'raro qui':'fuori stagione'}</span></li>`).join('')}</ul>
    <details><summary>Esche e grammature</summary><ul class="plain">${items.map(it=>itemHtml(it,h,c,null)).join('')}<li class="sp"><b>Filo</b><span>${G.line}</span></li><li class="sp"><b>Colori adesso</b><span>${colorText(c)}</span></li></ul></details>
   </article>`}).join('');
 }
@@ -432,6 +434,7 @@ function initSpotMap(){
  smap.attributionControl.addAttribution('fondali <a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet</a>');
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(smap);
  smLayer=L.layerGroup().addTo(smap);
+ let lt=null;smap.on('moveend',()=>{clearTimeout(lt);lt=setTimeout(()=>{if(prefs.view==='map'&&smap.getZoom()>=6)loadAll()},600)});
  const ov=attachBathy(smap);
  L.control.layers(null,Object.assign({'Spot':smLayer},ov),{collapsed:true}).addTo(smap);
  smap.on('click',e=>{
@@ -439,23 +442,27 @@ function initSpotMap(){
   L.popup().setLatLng(e.latlng).setContent(`<div>${nf(lat,4)}, ${nf(lng,4)}</div><button type="button" data-here="${lat.toFixed(4)},${lng.toFixed(4)}">Pesca qui</button>`).openOn(smap);
  });
 }
+const allC=new Map();
+function wantSpots(){const c=smap?smap.getCenter():{lat:spot().lat,lng:spot().lon},k=Math.cos(c.lat*Math.PI/180);return spots().map(s=>({s,d:Math.hypot(s.lat-c.lat,(s.lon-c.lng)*k)})).sort((a,b)=>a.d-b.d).slice(0,40).map(x=>x.s)}
 async function loadAll(force){
- const list=spots();
  if(allBusy)return;
- if(!force&&allD&&allD.n===list.length&&Date.now()-allAt<60*6e4){renderSpotMap();return}
- allBusy=true;$('smMsg').textContent='Carico le previsioni di tutti gli spot…';
+ const list=wantSpots().filter(s=>force||!allC.has(s.id)||Date.now()-allC.get(s.id).at>60*6e4);
+ if(!list.length){allD={spots:[...allC.values()]};renderSpotMap();return}
+ allBusy=true;if(!plan)$('smMsg').textContent='Carico le previsioni degli spot in zona…';
  try{
   const q=`latitude=${list.map(s=>s.lat).join(',')}&longitude=${list.map(s=>s.lon).join(',')}&timezone=Europe%2FRome&past_days=1&forecast_days=7`;
   const[u1,u2]=urls({lat:0,lon:0}).map(u=>u.replace(/latitude=[^&]*&longitude=[^&]*&timezone=Europe%2FRome&past_days=1&forecast_days=7/,q));
   const f=await getJ(u1);let m=null;try{m=await getJ(u2)}catch(e){}
-  const F=Array.isArray(f)?f:[f],M=m?(Array.isArray(m)?m:[m]):[];
-  allD={n:list.length,spots:list.map((s,i)=>{const D=build(F[i],M[i]||null);return{s,D,C:contexts(D,s)}})};allAt=Date.now();
+  const F=Array.isArray(f)?f:[f],M=m?(Array.isArray(m)?m:[m]):[],at=Date.now();
+  list.forEach((s,i)=>{if(!F[i])return;const D=build(F[i],M[i]||null);allC.set(s.id,{s,D,C:contexts(D,s),at})});
+  allD={spots:[...allC.values()]};allAt=at;
   if(!plan)$('smMsg').textContent='';
  }catch(e){$('smMsg').textContent='Non riesco a scaricare le previsioni degli spot. Riprova più tardi.';allBusy=false;return}
  allBusy=false;renderSpotMap();
 }
 function renderSpotMap(){
- if(!allD||!smap)return;
+ if(!allD&&allC.size)allD={spots:[...allC.values()]};
+ if(!allD||!allD.spots.length||!smap)return;
  const T=tech(),when=$('smWhen').value,ref=allD.spots[0].D.hours,now=new Date();
  let i0=0;ref.forEach((h,i)=>{if(parseLocal(h.ts)<=now)i0=i});
  const r=$('smHour');r.max=ref.length-1-i0;const off=Math.min(+r.value,+r.max),ts=ref[i0+off].ts,dt=parseLocal(ts);
@@ -496,7 +503,7 @@ function addSpotHere(lat,lon){
 /* ---------- fondali dettagliati e hot points ---------- */
 const libs={},bathyCache=new Map(),osmCache=new Map();
 function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete libs[src];ko(new Error(src))};document.head.appendChild(e)}))}
-const RAMP=[[0,[246,240,190]],[2,[214,236,186]],[4,[170,224,190]],[6,[120,208,196]],[10,[64,182,201]],[15,[32,151,189]],[20,[26,123,176]],[30,[31,95,160]],[40,[42,74,143]],[60,[45,58,120]],[100,[36,31,90]],[200,[20,16,60]]];
+const RAMP=[[0,[246,240,190]],[2,[214,236,186]],[4,[170,224,190]],[6,[120,208,196]],[10,[64,182,201]],[15,[32,151,189]],[20,[26,123,176]],[30,[31,95,160]],[40,[42,74,143]],[60,[45,58,120]],[100,[36,31,90]],[200,[20,16,60]],[600,[12,10,40]],[2000,[5,5,22]]];
 function rampColor(d){let i=1;while(i<RAMP.length-1&&d>RAMP[i][0])i++;const[a,ca]=RAMP[i-1],[b,cb]=RAMP[i],t=clamp((d-a)/(b-a),0,1);return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t))}
 const RES=1/960;// passo nativo EMODnet (1/16 di primo)
 function scaleQ(b){const nx=(b.e-b.w)/RES,ny=(b.n-b.s)/RES,k=Math.min(1,560/Math.max(nx,ny));if(k>=1)return'';const ax='http://www.opengis.net/def/axis/OGC/1/';return`&scalesize=${ax}i(${Math.round(nx*k)}),${ax}j(${Math.round(ny*k)})`}
@@ -521,11 +528,11 @@ function drawBathy(g,lay,iso){
  cx.putImageData(img,0,0);
  L.imageOverlay(cv.toDataURL(),[[g.y0,g.x0],[g.y1,g.x1]],{interactive:false}).addTo(lay);
  if(!window.d3||!d3.contours)return;
- const T=[2,4,6,8,10,12,15,20,25,30,40,50,60,80,100,150,200].filter(t=>t<mx);
+ const T=[2,4,6,8,10,12,15,20,25,30,40,50,60,80,100,150,200,300,500,1000].filter(t=>t<mx);
  const vals=Array.from(g.d,v=>isNaN(v)?-1:v);
  const edge=(x,y)=>x<=.5||y<=.5||x>=g.w-.5||y>=g.h-.5;
  for(const c of d3.contours().size([g.w,g.h]).thresholds(T)(vals)){
-  const major=[10,20,30,50,100].includes(c.value);let labels=0;
+  const major=[10,20,30,50,100,200,500,1000].includes(c.value);let labels=0;
   for(const poly of c.coordinates)for(const ring of poly){
    let seg=[];const segs=[];for(const[x,y]of ring){if(edge(x,y)){if(seg.length>3)segs.push(seg);seg=[]}else seg.push(gLL(g,x,y))}if(seg.length>3)segs.push(seg);
    for(const sg of segs){
@@ -744,7 +751,7 @@ document.addEventListener('click',async e=>{
  }
  if(b.id==='cSave'){
   const lat=parseFloat(String($('cLat').value).replace(',','.')),lon=parseFloat(String($('cLon').value).replace(',','.')),n=$('cName').value.trim()||'Il mio spot';
-  if(!(lat>39&&lat<46.5&&lon>11.5&&lon<20.5)){$('cMsg').textContent='Coordinate fuori dall\'Adriatico.';return}
+  if(!(lat>35&&lat<46.5&&lon>6.5&&lon<20.5)){$('cMsg').textContent='Coordinate fuori dai mari italiani.';return}
   const id='c-'+Date.now();custom.push({id,n,r:'I miei spot',lat,lon,f:+$('cFace').value,b:$('cBot').value});store.set('pa-spots-v1',custom);
   prefs.spot=id;savePrefs();renderControls();$('cMsg').textContent='Spot salvato.';load();
  }
@@ -782,7 +789,7 @@ if('IntersectionObserver'in window){const mo=new IntersectionObserver(en=>{if(en
 setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(data)renderAll()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
 /* aggiornamenti: service worker sempre ricontrollato, ricarica quando cambia, controllo di versione */
-const APP_V=14;
+const APP_V=15;
 async function hardRefresh(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())}
 async function checkVersion(){try{const j=await fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());if(j.v>APP_V&&!$('updBar')){const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML='<span>È disponibile una nuova versione.</span><button type="button" id="updNow">Aggiorna ora</button>';document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});

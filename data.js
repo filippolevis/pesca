@@ -48,8 +48,95 @@ const SPOTS=[
  ['Zara','Slovenia e Croazia',44.110,15.230,240,'r'],
  ['Spalato','Slovenia e Croazia',43.500,16.440,190,'r'],
  ['Makarska','Slovenia e Croazia',43.290,17.020,220,'r'],
- ['Dubrovnik','Slovenia e Croazia',42.640,18.100,220,'r']
+ ['Dubrovnik','Slovenia e Croazia',42.640,18.100,220,'r'],
+ ['Sanremo','Liguria',43.810,7.780,180,'r'],
+ ['Varazze','Liguria',44.355,8.580,180,'m'],
+ ['Genova, Nervi','Liguria',44.380,9.040,180,'r'],
+ ['Portofino','Liguria',44.300,9.210,180,'r'],
+ ['Sestri Levante','Liguria',44.270,9.390,210,'m'],
+ ['Levanto e Cinque Terre','Liguria',44.170,9.610,230,'r'],
+ ['La Spezia, Portovenere','Liguria',44.050,9.835,200,'r'],
+ ['Viareggio','Toscana',43.865,10.235,260,'s'],
+ ['Livorno, Antignano','Toscana',43.495,10.320,260,'r'],
+ ['Castiglioncello','Toscana',43.405,10.410,250,'r'],
+ ['Piombino','Toscana',42.925,10.495,180,'r'],
+ ['Elba, Portoferraio','Toscana',42.815,10.330,0,'r'],
+ ['Elba, Capoliveri','Toscana',42.745,10.405,180,'r'],
+ ['Punta Ala','Toscana',42.805,10.735,220,'m'],
+ ['Castiglione della Pescaia','Toscana',42.760,10.875,230,'s'],
+ ['Talamone','Toscana',42.555,11.135,250,'r'],
+ ['Argentario, Porto Santo Stefano','Toscana',42.440,11.115,0,'r'],
+ ['Argentario, Porto Ercole','Toscana',42.390,11.210,160,'r'],
+ ['Isola del Giglio','Toscana',42.360,10.920,90,'r'],
+ ['Civitavecchia','Lazio',42.090,11.785,240,'m'],
+ ['Santa Marinella','Lazio',42.030,11.860,220,'r'],
+ ['Fiumicino','Lazio',41.770,12.220,250,'s'],
+ ['Anzio','Lazio',41.445,12.625,200,'m'],
+ ['San Felice Circeo','Lazio',41.225,13.090,180,'r'],
+ ['Sperlonga','Lazio',41.255,13.435,200,'m'],
+ ['Gaeta','Lazio',41.205,13.575,180,'r'],
+ ['Ponza','Lazio',40.895,12.960,90,'r'],
+ ['Ischia','Campania',40.735,13.900,270,'r'],
+ ['Napoli, Posillipo','Campania',40.810,14.205,200,'r'],
+ ['Capri','Campania',40.545,14.235,180,'r'],
+ ['Punta Campanella','Campania',40.570,14.330,220,'r'],
+ ['Agropoli','Campania',40.355,14.985,270,'m'],
+ ['Palinuro','Campania',40.030,15.270,200,'r'],
+ ['Golfo di Policastro, Scario','Campania',40.050,15.490,180,'r'],
+ ['Maratea','Basilicata',39.990,15.705,260,'r'],
+ ['Scalea','Calabria',39.810,15.785,260,'m'],
+ ['Amantea','Calabria',39.130,16.065,260,'s'],
+ ['Pizzo','Calabria',38.735,16.155,290,'m'],
+ ['Tropea, Capo Vaticano','Calabria',38.620,15.835,270,'r'],
+ ['Scilla','Calabria',38.255,15.715,0,'r'],
+ ['Reggio Calabria','Calabria',38.110,15.640,270,'m'],
+ ['Soverato','Calabria',38.690,16.555,100,'m'],
+ ['Capo Rizzuto','Calabria',38.900,17.090,150,'r'],
+ ['Sibari','Calabria',39.745,16.520,60,'s'],
+ ['Porto Cesareo','Puglia',40.250,17.880,230,'r'],
+ ['Gallipoli','Puglia',40.055,17.975,250,'r'],
+ ['Santa Maria di Leuca','Puglia',39.795,18.355,180,'r'],
+ ['Messina, Capo Peloro','Sicilia',38.265,15.650,0,'m'],
+ ['Taormina','Sicilia',37.850,15.300,90,'r'],
+ ['Catania, Aci Trezza','Sicilia',37.560,15.165,90,'r'],
+ ['Siracusa, Plemmirio','Sicilia',37.010,15.330,90,'r'],
+ ['Marzamemi, Capo Passero','Sicilia',36.700,15.140,120,'r'],
+ ['Licata','Sicilia',37.095,13.935,200,'m'],
+ ['Sciacca','Sicilia',37.500,13.080,200,'m'],
+ ['Marsala','Sicilia',37.790,12.440,270,'s'],
+ ['San Vito Lo Capo','Sicilia',38.180,12.735,0,'r'],
+ ['Palermo, Mondello','Sicilia',38.205,13.325,20,'s'],
+ ['Cefalù','Sicilia',38.040,14.020,0,'r'],
+ ['Capo d\'Orlando','Sicilia',38.160,14.740,20,'m'],
+ ['Lampedusa','Sicilia',35.500,12.600,180,'r'],
+ ['Cagliari, Poetto','Sardegna',39.205,9.165,180,'s'],
+ ['Villasimius','Sardegna',39.130,9.520,160,'r'],
+ ['Arbatax','Sardegna',39.935,9.710,90,'r'],
+ ['Cala Gonone','Sardegna',40.280,9.640,90,'r'],
+ ['Golfo Aranci','Sardegna',40.995,9.625,60,'r'],
+ ['Palau e La Maddalena','Sardegna',41.180,9.385,0,'r'],
+ ['Castelsardo','Sardegna',40.915,8.710,0,'r'],
+ ['Stintino','Sardegna',40.940,8.225,270,'m'],
+ ['Alghero, Capo Caccia','Sardegna',40.560,8.165,260,'r'],
+ ['Bosa','Sardegna',40.290,8.470,260,'r'],
+ ['Oristano, Torre Grande','Sardegna',39.905,8.525,240,'s'],
+ ['Carloforte','Sardegna',39.145,8.300,270,'r'],
+ ['Chia','Sardegna',38.890,8.875,180,'m']
 ].map(a=>({id:a[0],n:a[0],r:a[1],lat:a[2],lon:a[3],f:a[4],b:a[5]}));
+
+/* Zone di mare. Le stagioni di base delle specie sono quelle dell'Adriatico. */
+const ZONES={ADN:'alto Adriatico',ADC:'medio Adriatico',ADS:'basso Adriatico',LIG:'mar Ligure',TIRN:'Tirreno centro-nord',TIRS:'Tirreno sud',SIC:'Sicilia',SAR:'Sardegna',ION:'Ionio'};
+function zoneOf(lat,lon){
+ const mid=[[45,11.3],[44,11.8],[43,12.3],[42,13.2],[41,14.8],[40.5,16.2]];
+ const lm=la=>{if(la>=mid[0][0])return mid[0][1];for(let i=1;i<mid.length;i++)if(la>=mid[i][0]){const[a,x]=mid[i-1],[b,y]=mid[i];return y+(x-y)*(la-b)/(a-b)}return 99};
+ if((lat>=40.5&&lon>lm(lat))||(lat>=39.9&&lon>18.3&&lat<40.5))return lat>=44?'ADN':lat>=42.4?'ADC':'ADS';
+ if(lon<10&&lat<41.3&&lat>38.6&&lon>7.8)return'SAR';
+ if(lat<38.35&&lon<15.75&&lon>11.8)return'SIC';
+ if(lat<40.5&&(lon>=16.2||(lat<39.5&&lon>=16.3))&&lon<19)return'ION';
+ if(lat>=43.7&&lon<10.15)return'LIG';
+ return lat>=41.1?'TIRN':'TIRS';
+}
+const ADR=z=>z==='ADN'||z==='ADC'||z==='ADS';
 
 const ALL=[1,2,3,4,5,6,7,8,9,10,11,12];
 const SP={
@@ -72,11 +159,35 @@ const SP={
  lampuga:{n:'Lampuga',m:[8,9,10,11],t:[20,28],o:[22,26],x:'Sotto oggetti galleggianti, medio e basso Adriatico.'},
  dentice:{n:'Dentice',m:[4,5,6,7,8,9,10,11],t:[14,24],o:[16,22],x:'Secche rocciose di Conero, Gargano, Puglia e Croazia.'},
  pagello:{n:'Pagello',m:ALL,t:[11,24],o:[13,20],x:'Fondali misti 15-40 m; bolentino e piccoli jig.'},
+ barracuda:{n:'Barracuda',m:[6,7,8,9,10,11,12],t:[17,28],o:[20,26],x:'Branchi vicino a porti, punte e scogliere al tramonto e di notte; minnow e stickbait. Comune nel Tirreno sud, in Sicilia e nello Ionio.'},
  amia:{n:'Leccia amia',m:[5,6,7,8,9,10,11],t:[16,27],o:[19,25],x:'Foci, porti e moli lunghi; caccia cefali e aguglie. Esemplari da 5-15 kg, esca viva o grossi stickbait.'},
  alletterato:{n:'Alletterato',m:[7,8,9,10,11],t:[19,28],o:[21,26],x:'Mangianze veloci soprattutto nel medio e basso Adriatico e in Croazia; 2-6 kg.'},
  ricciola:{n:'Ricciola',m:[5,6,7,8,9,10,11],t:[16,27],o:[19,25],x:'Secche, relitti e punte con corrente: Conero, Gargano, Puglia, isole croate. Di solito 3-15 kg.'},
  tonno:{n:'Tonno rosso giovane',m:[6,7,8,9,10,11],t:[16,27],o:[19,24],x:'Branchi di tonnetti in mare aperto e sulle mangianze di acciughe. Pesca ricreativa regolamentata: serve l\'autorizzazione e c\'è una taglia minima (verifica le regole aggiornate); sotto misura si rilascia.'}
 };
+
+/* Variazioni per zona: m mesi, t/o temperature, n nome, x note, ab abbondanza (1 = tipica). W vale per tutti i mari fuori dall'Adriatico. */
+const W1=[1,2,3,4,5,6,7,8,9,10,11,12];
+const SPZ={
+ tonno:{ab:{ADN:.6,ADC:.7,ADS:.7},
+  W:{n:'Tonno rosso',m:[4,5,6,7,8,9,10,11,12],t:[14,27],o:[17,24],x:'Branchi in mare aperto, sulle mangianze e vicino ai cambi di fondale profondi. Fuori dall\'Adriatico entrano anche esemplari adulti molto grandi. Pesca ricreativa regolamentata: serve l\'autorizzazione e c\'è una taglia minima (verifica le regole aggiornate).'},
+  TIRN:{n:'Tonno rosso',m:[10,11,12,1,2,3,4,5,9],t:[13,24],o:[14,20],x:'Da ottobre a primavera tonni adulti sotto costa tra Argentario, Giglio ed Elba: drifting con sarde, spinning sulle mangianze e vertical. L\'acqua resta sui 14-16 °C e il fondale scende ripido. Pesca regolamentata: autorizzazione e taglia minima, verifica le regole aggiornate.'},
+  LIG:{n:'Tonno rosso',m:[9,10,11,12,1,2,3,4,5,6],t:[13,24],o:[14,21],x:'Il mar Ligure è profondo vicino a costa: tonni anche d\'inverno e in primavera. Pesca regolamentata: autorizzazione e taglia minima, verifica le regole aggiornate.'}},
+ alletterato:{ab:{ADN:.2,ADC:.5},W:{m:[6,7,8,9,10,11,12],t:[18,28],o:[20,26]}},
+ lampuga:{ab:{ADN:.2,ADC:.5},W:{m:[8,9,10,11,12],t:[19,28],o:[21,26],x:'Sotto i galleggianti e le tavole di sughero (cannizzi) da fine estate a dicembre, soprattutto al sud e in Sicilia.'}},
+ ricciola:{ab:{ADN:.3,ADC:.6},W:{m:[4,5,6,7,8,9,10,11,12],t:[15,27],o:[18,25]}},
+ amia:{ab:{ADN:.6},W:{m:[3,4,5,6,7,8,9,10,11,12],t:[14,27],o:[17,25]}},
+ leccia:{ab:{ADN:.4},W:{m:[5,6,7,8,9,10,11],t:[17,28],o:[20,26]}},
+ barracuda:{ab:{ADN:.05,ADC:.3,ADS:.7},W:{}},
+ palamita:{W:{m:[6,7,8,9,10,11,12],t:[15,26],o:[17,23]}},
+ dentice:{ab:{ADN:.4},W:{m:[3,4,5,6,7,8,9,10,11,12]}},
+ calamaro:{W:{m:[10,11,12,1,2,3,4]}},
+ seppia:{W:{m:[1,2,3,4,5,10,11,12]}},
+ orata:{W:{m:[3,4,5,6,7,8,9,10,11]}},
+ spigola:{W:{m:[10,11,12,1,2,3,4,5]}},
+ sogliola:{ab:{LIG:.4,SAR:.6,SIC:.6}}
+};
+function spInfo(id,z){const b=SP[id],o=SPZ[id]||{},w=ADR(z)?{}:Object.assign({},o.W||{},o[z]||{});return Object.assign({},b,w,{ab:(o.ab&&o.ab[z])??1})}
 
 /* Tipi di esca per il confronto con la scatola dell'utente */
 const TYPES={minnow:'Minnow',wtd:'Stickbait o walking the dog',popper:'Popper',jig:'Metal jig',slow:'Slow jig',inchiku:'Inchiku',gomma:'Gomma con testina',egi:'Totanara (egi)',piumetta:'Piumetta o ondulante',sabiki:'Sabiki',piombo:'Piombo',galleggiante:'Galleggiante'};
@@ -104,7 +215,7 @@ const TECH={
   {id:'egi',n:'Eging',w:[0,.5],wM:1,wo:8,wx:15,L:{tw:1,night:.9,day:.5},sc:0,mu:0,bt:{r:1,m:1,s:.8},sp:['seppia','calamaro'],
    it:[{t:'egi',n:'Totanara 2.5',g:[9,12],x:'Fondali di 1-3 m'},{t:'egi',n:'Totanara 3.0',g:[14,17],x:'La misura standard'},{t:'egi',n:'Totanara 3.5',g:[19,23],x:'Vento, corrente o fondali oltre 6 m',when:'rough'}],
    ide:{len:[2.4,2.6],cw:[8,25],reel:[2500,3000],pe:[.6,.8],lead:[.22,.26],x:'Canna da 8\'3"-8\'6" per totanare 2.5-3.5, frizione morbida.'}},
-  {id:'rbig',n:'Spinning pesante',w:[0,1],wM:1.8,wo:12,wx:22,L:{tw:1,night:.25,day:.45},sc:.3,mu:.2,bt:{r:1,m:.9,s:.6},sp:['amia','alletterato','palamita','lampuga','ricciola','serra'],
+  {id:'rbig',n:'Spinning pesante',w:[0,1],wM:1.8,wo:12,wx:22,L:{tw:1,night:.25,day:.45},sc:.3,mu:.2,bt:{r:1,m:.9,s:.6},sp:['amia','alletterato','palamita','lampuga','ricciola','serra','barracuda'],
    it:[{t:'wtd',n:'Stickbait 14-18 cm',g:[30,60],x:'Lecce amie e alletterati all\'alba',when:'calm'},{t:'popper',n:'Popper 12-16 cm',g:[30,60],x:'Per attirare dal fondo con mare mosso',when:'rough'},{t:'jig',n:'Metal jig da lancio',g:[40,80],x:'Mangianze lontane dai moli'},{t:'minnow',n:'Minnow affondante 14-16 cm',g:[30,50],x:'Foci e canali di porto'},{t:'esca',n:'Esca viva: cefalo o aguglia',x:'Lecce amie da moli e foci'}],
    ide:{len:[2.9,3.3],cw:[40,120],reel:[8000,10000],pe:[2,3],lead:[.60,.80],x:'Moli e punte profonde; serve un raffio o un guadino grande e un posto da cui salpare il pesce.'}}
  ],
@@ -148,7 +259,7 @@ const GROUPS=[
   tech:{riva:'Surfcasting, ledgering e bolognese',kayak:'Bolentino su fondali misti'},
   it:{riva:[{t:'piombo',n:'Piombo da surf',g:[80,150],x:'Il minimo che tiene il fondo'},{t:'piombo',n:'Piombo da ledgering',g:[20,60],x:'Scorrevole'},{t:'galleggiante',n:'Galleggiante bolognese',g:[2,8],x:'Saraghi e cefali'},{t:'esca',n:'Bibi, cannolicchio, granchio',x:'Orate'},{t:'esca',n:'Arenicola e coreano',x:'Mormore e sogliole'},{t:'esca',n:'Cozza, pane, gamberetto',x:'Saraghi e cefali'}],kayak:[{t:'piombo',n:'Piombo da bolentino',g:[50,200],x:'Più fondo e deriva, più peso',depth:1},{t:'esca',n:'Sarda, gambero, coreano',x:'Pagelli e saraghi'}]},
   line:'Nylon 0,25-0,35 o PE 0,8-1,5 con shock leader nel surf.'},
- {id:'big',n:'Tonni e grossa taglia',x:'Palamite, alletterati, lampughe, lecce amie, ricciole, tonnetti',w:[0,.6],wM:1.2,wo:9,wx:16,L:{tw:1,night:.2,day:.55},sc:.1,mu:.1,bt:{r:1,m:.9,s:.6},sp:['palamita','alletterato','lampuga','amia','ricciola','tonno'],
+ {id:'big',n:'Tonni e grossa taglia',x:'Palamite, alletterati, lampughe, lecce amie, ricciole, tonnetti',w:[0,.6],wM:1.2,wo:9,wx:16,L:{tw:1,night:.2,day:.55},sc:.1,mu:.1,bt:{r:1,m:.9,s:.6},sp:['palamita','alletterato','lampuga','amia','ricciola','tonno','barracuda'],
   tech:{riva:'Spinning pesante da moli lunghi, foci e punte',kayak:'Lancio sulle mangianze, traina veloce e jig sulle secche'},
   it:{riva:[{t:'wtd',n:'Stickbait 14-18 cm',g:[30,60],x:'Lecce amie e alletterati'},{t:'jig',n:'Metal jig da lancio',g:[40,80],x:'Mangianze lontane'},{t:'esca',n:'Esca viva: cefalo o aguglia',x:'Lecce amie'}],kayak:[{t:'jig',n:'Metal jig da lancio',g:[30,60],x:'Palamite, alletterati, tonnetti'},{t:'minnow',n:'Minnow da traina 12-18 cm',g:[20,60],x:'4-6 nodi'},{t:'jig',n:'Vertical jig',g:[80,200],x:'Ricciole sulle secche',depth:1}]},
   line:'PE 2-4 con fluorocarbon 0,60-1,00. In Adriatico i pesci tipici vanno da 2 a 15 kg: un tonno vicino ai 30 kg è raro.'}
