@@ -782,7 +782,7 @@ if('IntersectionObserver'in window){const mo=new IntersectionObserver(en=>{if(en
 setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(data)renderAll()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
 /* aggiornamenti: service worker sempre ricontrollato, ricarica quando cambia, controllo di versione */
-const APP_V=12;
+const APP_V=13;
 async function hardRefresh(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())}
 async function checkVersion(){try{const j=await fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());if(j.v>APP_V&&!$('updBar')){const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML='<span>È disponibile una nuova versione.</span><button type="button" id="updNow">Aggiorna ora</button>';document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
