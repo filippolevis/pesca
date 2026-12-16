@@ -71,7 +71,11 @@ const SP={
  calamaro:{n:'Calamaro',m:[11,12,1,2,3],t:[9,18],o:[11,15],x:'Notti calme, meglio vicino alla luna piena e sotto le luci dei porti.'},
  lampuga:{n:'Lampuga',m:[8,9,10,11],t:[20,28],o:[22,26],x:'Sotto oggetti galleggianti, medio e basso Adriatico.'},
  dentice:{n:'Dentice',m:[4,5,6,7,8,9,10,11],t:[14,24],o:[16,22],x:'Secche rocciose di Conero, Gargano, Puglia e Croazia.'},
- pagello:{n:'Pagello',m:ALL,t:[11,24],o:[13,20],x:'Fondali misti 15-40 m; bolentino e piccoli jig.'}
+ pagello:{n:'Pagello',m:ALL,t:[11,24],o:[13,20],x:'Fondali misti 15-40 m; bolentino e piccoli jig.'},
+ amia:{n:'Leccia amia',m:[5,6,7,8,9,10,11],t:[16,27],o:[19,25],x:'Foci, porti e moli lunghi; caccia cefali e aguglie. Esemplari da 5-15 kg, esca viva o grossi stickbait.'},
+ alletterato:{n:'Alletterato',m:[7,8,9,10,11],t:[19,28],o:[21,26],x:'Mangianze veloci soprattutto nel medio e basso Adriatico e in Croazia; 2-6 kg.'},
+ ricciola:{n:'Ricciola',m:[5,6,7,8,9,10,11],t:[16,27],o:[19,25],x:'Secche, relitti e punte con corrente: Conero, Gargano, Puglia, isole croate. Di solito 3-15 kg.'},
+ tonno:{n:'Tonno rosso giovane',m:[6,7,8,9,10,11],t:[16,27],o:[19,24],x:'Branchi di tonnetti in mare aperto e sulle mangianze di acciughe. Pesca ricreativa regolamentata: serve l\'autorizzazione e c\'è una taglia minima (verifica le regole aggiornate); sotto misura si rilascia.'}
 };
 
 /* Tipi di esca per il confronto con la scatola dell'utente */
@@ -99,7 +103,10 @@ const TECH={
    ide:{len:[1.9,2.3],cw:[.5,7],reel:[1000,2000],pe:[.2,.4],lead:[.14,.20],x:'Canna con cima piena (solid tip) per le mangiate leggere.'}},
   {id:'egi',n:'Eging',w:[0,.5],wM:1,wo:8,wx:15,L:{tw:1,night:.9,day:.5},sc:0,mu:0,bt:{r:1,m:1,s:.8},sp:['seppia','calamaro'],
    it:[{t:'egi',n:'Totanara 2.5',g:[9,12],x:'Fondali di 1-3 m'},{t:'egi',n:'Totanara 3.0',g:[14,17],x:'La misura standard'},{t:'egi',n:'Totanara 3.5',g:[19,23],x:'Vento, corrente o fondali oltre 6 m',when:'rough'}],
-   ide:{len:[2.4,2.6],cw:[8,25],reel:[2500,3000],pe:[.6,.8],lead:[.22,.26],x:'Canna da 8\'3"-8\'6" per totanare 2.5-3.5, frizione morbida.'}}
+   ide:{len:[2.4,2.6],cw:[8,25],reel:[2500,3000],pe:[.6,.8],lead:[.22,.26],x:'Canna da 8\'3"-8\'6" per totanare 2.5-3.5, frizione morbida.'}},
+  {id:'rbig',n:'Spinning pesante',w:[0,1],wM:1.8,wo:12,wx:22,L:{tw:1,night:.25,day:.45},sc:.3,mu:.2,bt:{r:1,m:.9,s:.6},sp:['amia','alletterato','palamita','lampuga','ricciola','serra'],
+   it:[{t:'wtd',n:'Stickbait 14-18 cm',g:[30,60],x:'Lecce amie e alletterati all\'alba',when:'calm'},{t:'popper',n:'Popper 12-16 cm',g:[30,60],x:'Per attirare dal fondo con mare mosso',when:'rough'},{t:'jig',n:'Metal jig da lancio',g:[40,80],x:'Mangianze lontane dai moli'},{t:'minnow',n:'Minnow affondante 14-16 cm',g:[30,50],x:'Foci e canali di porto'},{t:'esca',n:'Esca viva: cefalo o aguglia',x:'Lecce amie da moli e foci'}],
+   ide:{len:[2.9,3.3],cw:[40,120],reel:[8000,10000],pe:[2,3],lead:[.60,.80],x:'Moli e punte profonde; serve un raffio o un guadino grande e un posto da cui salpare il pesce.'}}
  ],
  kayak:[
   {id:'traina',n:'Traina costiera',w:[0,.4],wM:.8,wo:8,wx:14,L:{tw:1,night:.2,day:.6},sc:.2,mu:.3,sp:['serra','spigola','leccia','palamita','sgombro','lampuga'],
@@ -114,6 +121,9 @@ const TECH={
   {id:'kspin',n:'Spinning dal kayak',w:[0,.5],wM:.8,wo:8,wx:14,L:{tw:1,night:.2,day:.5},sc:.5,mu:.5,sp:['spigola','serra','leccia','sgombro','palamita'],
    it:[{t:'minnow',n:'Minnow 9-12 cm',g:[10,20],x:'Lanciato verso scogliere e moli'},{t:'jig',n:'Metal jig',g:[15,40],x:'Sulle mangianze in superficie'},{t:'gomma',n:'Gomma su testina',g:[7,20],x:'Lungo i cambi di fondale'}],
    ide:{len:[2.1,2.4],cw:[7,35],reel:[2500,3000],pe:[.8,1],lead:[.28,.35],x:'Da seduti una canna corta lancia meglio e si gestisce in kayak.'}},
+  {id:'kbig',n:'Tonni e grossa taglia',w:[0,.4],wM:.7,wo:7,wx:12,L:{tw:1,night:.1,day:.6},sc:0,mu:.1,sp:['palamita','alletterato','lampuga','tonno','ricciola','amia'],
+   it:[{t:'jig',n:'Metal jig da lancio',g:[30,60],x:'Sulle mangianze: lancia davanti al branco, recupero velocissimo'},{t:'wtd',n:'Stickbait 14-18 cm',g:[30,60],x:'Tonnetti e alletterati che cacciano in superficie',when:'calm'},{t:'minnow',n:'Minnow da traina 12-18 cm',g:[20,60],x:'Traina a 4-6 nodi vicino ai branchi e ai galleggianti'},{t:'jig',n:'Vertical jig',g:[80,200],x:'Ricciole su secche e relitti',depth:1},{t:'esca',n:'Esca viva: sgombro, sugarello, cefalo',x:'Ricciole e lecce amie, lenta vicino al fondo'}],
+   ide:{len:[1.9,2.2],cw:[40,150],reel:[6000,8000],pe:[2.5,4],lead:[.70,1.00],x:'Frizione regolata a 5-8 kg, giubbotto e leash sulla canna. Con un pesce grosso lasciati trainare dal kayak e tieni la prua verso il pesce.'}},
   {id:'kegi',n:'Eging dal kayak',w:[0,.4],wM:.8,wo:8,wx:14,L:{tw:1,night:.3,day:.55},sc:0,mu:0,sp:['seppia','calamaro'],
    it:[{t:'egi',n:'Totanara 3.0-3.5',g:[15,23],x:'Lanciata o a traina lentissima, 1 nodo'},{t:'piombo',n:'Piombo per tip-run',g:[10,40],x:'Più deriva, più peso',depth:1}],
    ide:{len:[2.1,2.4],cw:[8,25],reel:[2500,3000],pe:[.6,.8],lead:[.22,.26],x:'Per il tip-run una canna con cima sensibile da 6\'6"-7\'.'}}
@@ -137,8 +147,12 @@ const GROUPS=[
  {id:'spar',n:'Sparidi, cefali e fondo',x:'Orate, saraghi, mormore, pagelli, sogliole, cefali',w:[.3,1.2],wM:2.2,wo:14,wx:25,L:{tw:1,night:.85,day:.55},sc:1,mu:.8,bt:{s:1,m:1,r:.8},sp:['orata','sarago','mormora','pagello','occhiata','sogliola','cefalo'],
   tech:{riva:'Surfcasting, ledgering e bolognese',kayak:'Bolentino su fondali misti'},
   it:{riva:[{t:'piombo',n:'Piombo da surf',g:[80,150],x:'Il minimo che tiene il fondo'},{t:'piombo',n:'Piombo da ledgering',g:[20,60],x:'Scorrevole'},{t:'galleggiante',n:'Galleggiante bolognese',g:[2,8],x:'Saraghi e cefali'},{t:'esca',n:'Bibi, cannolicchio, granchio',x:'Orate'},{t:'esca',n:'Arenicola e coreano',x:'Mormore e sogliole'},{t:'esca',n:'Cozza, pane, gamberetto',x:'Saraghi e cefali'}],kayak:[{t:'piombo',n:'Piombo da bolentino',g:[50,200],x:'Più fondo e deriva, più peso',depth:1},{t:'esca',n:'Sarda, gambero, coreano',x:'Pagelli e saraghi'}]},
-  line:'Nylon 0,25-0,35 o PE 0,8-1,5 con shock leader nel surf.'}
+  line:'Nylon 0,25-0,35 o PE 0,8-1,5 con shock leader nel surf.'},
+ {id:'big',n:'Tonni e grossa taglia',x:'Palamite, alletterati, lampughe, lecce amie, ricciole, tonnetti',w:[0,.6],wM:1.2,wo:9,wx:16,L:{tw:1,night:.2,day:.55},sc:.1,mu:.1,bt:{r:1,m:.9,s:.6},sp:['palamita','alletterato','lampuga','amia','ricciola','tonno'],
+  tech:{riva:'Spinning pesante da moli lunghi, foci e punte',kayak:'Lancio sulle mangianze, traina veloce e jig sulle secche'},
+  it:{riva:[{t:'wtd',n:'Stickbait 14-18 cm',g:[30,60],x:'Lecce amie e alletterati'},{t:'jig',n:'Metal jig da lancio',g:[40,80],x:'Mangianze lontane'},{t:'esca',n:'Esca viva: cefalo o aguglia',x:'Lecce amie'}],kayak:[{t:'jig',n:'Metal jig da lancio',g:[30,60],x:'Palamite, alletterati, tonnetti'},{t:'minnow',n:'Minnow da traina 12-18 cm',g:[20,60],x:'4-6 nodi'},{t:'jig',n:'Vertical jig',g:[80,200],x:'Ricciole sulle secche',depth:1}]},
+  line:'PE 2-4 con fluorocarbon 0,60-1,00. In Adriatico i pesci tipici vanno da 2 a 15 kg: un tonno vicino ai 30 kg è raro.'}
 ];
 
 /* Usi della canna, per il confronto con l'ideale */
-const ROD_USES=[['spin','Spinning'],['surf','Surfcasting'],['bolo','Bolognese o inglese'],['ledg','Ledgering'],['lrf','Light rock fishing'],['egi','Eging'],['traina','Traina'],['jig','Jigging'],['bolen','Bolentino'],['kspin','Spinning dal kayak'],['kegi','Eging dal kayak'],['altro','Altro']];
+const ROD_USES=[['spin','Spinning'],['surf','Surfcasting'],['bolo','Bolognese o inglese'],['ledg','Ledgering'],['lrf','Light rock fishing'],['egi','Eging'],['traina','Traina'],['jig','Jigging'],['bolen','Bolentino'],['kspin','Spinning dal kayak'],['kegi','Eging dal kayak'],['rbig','Spinning pesante (riva)'],['kbig','Tonni e grossa taglia (kayak)'],['altro','Altro']];

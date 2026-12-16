@@ -1,6 +1,6 @@
 /* App installabile: prima la rete (così ogni apertura prende l'ultima versione), la cache solo senza connessione. */
-const V='pa-v13';
-const SHELL=['./','index.html','style.css?v=13','data.js?v=13','app.js?v=13','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','vendor/geotiff.js','vendor/d3-array.min.js','vendor/d3-contour.min.js',
+const V='pa-v14';
+const SHELL=['./','index.html','style.css?v=14','data.js?v=14','app.js?v=14','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','vendor/geotiff.js','vendor/d3-array.min.js','vendor/d3-contour.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
