@@ -233,3 +233,16 @@ body.mv h1{font-size:22px}
 .smwhy{font-size:13px;color:var(--mute);margin:2px 0 4px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .megad{margin-top:4px;font-size:14px}.megad summary{color:var(--sea2);font-weight:600}
+.alarm{background:#c4221b;color:#fff;border-radius:12px;padding:10px 12px;margin:4px 0 8px;animation:alarmb 1s steps(2) infinite}
+.alarm button{display:block;margin-top:8px;background:#fff;color:#c4221b;width:100%}
+@keyframes alarmb{50%{background:#8d0f0a}}
+.monlist{list-style:none;padding:0;margin:6px 0;font-size:14px}.monlist .ok{color:var(--sea2)}.monlist .ko{color:#c4221b;font-weight:600}
+#smMsg>button{margin-top:6px}
+#blackout{position:fixed;inset:0;z-index:10000;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;justify-content:center}
+#blackout[hidden]{display:none}
+body.bo{overflow:hidden}
+.bo-hold{position:relative;width:150px;height:150px;color:#2c2c2c;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.3}
+.bo-hold svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.bo-bg{fill:none;stroke:#121212;stroke-width:6}
+.bo-ring{fill:none;stroke:#3f7d89;stroke-width:6;stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327}
+.bo-st{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:12px;right:12px;text-align:center;color:#2a2a2a;font-size:13px}

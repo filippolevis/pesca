@@ -486,7 +486,7 @@ function locate(){
  if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;if(meMarker){meMarker.remove();meMarker=null}$('smLocate').textContent='La mia posizione';return}
  firstFix=true;$('smMsg').textContent='Cerco la posizione…';$('smLocate').textContent='Nascondi posizione';
  watchId=navigator.geolocation.watchPosition(p=>{
-  const ll=[p.coords.latitude,p.coords.longitude];const first=!lastPos;lastPos=ll;updateGo();if(first)updateDriftBtns();
+  const ll=[p.coords.latitude,p.coords.longitude];const first=!lastPos;lastPos=ll;if(mon){mon.lastFix=Date.now();if(mon.gpsLost){mon.gpsLost=false}}updateGo();if(first)updateDriftBtns();
   if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:5000}).addTo(smap);else meMarker.setLatLng(ll);
   const near=spots().map(s=>({s,d:smap.distance(ll,[s.lat,s.lon])})).sort((a,b)=>a.d-b.d)[0];
   if(!plan)$('smMsg').textContent=`Sei a ${nf(near.d/1000)} km da ${near.s.n}. Precisione ${Math.round(p.coords.accuracy)} m.`;
@@ -611,7 +611,7 @@ async function planTo(ll,depth,info={}){
  const W=weatherNow(lastPos||ll);if(!W){$('smMsg').textContent='Mancano le previsioni: riprova tra poco.';return}
  const D=driftAt(W.h),pass=Math.max(1,+prefs.pass||5),lead=Math.min(D.sp*.5144*pass*60,600);
  const start=D.sp<.05?ll:offsetLL(ll,(D.dir+180)%360,lead),end=D.sp<.05?ll:offsetLL(ll,D.dir,lead*.6);
- plan={me:lastPos||ll,best:{ll,d:depth,grad:info.grad||0,mine:!!info.mine},start,end,D,depth};
+ stopMon();plan={me:lastPos||ll,best:{ll,d:depth,grad:info.grad||0,mine:!!info.mine},start,end,D,depth};
  prefs.depth=Math.round(depth);savePrefs();$('depth').value=prefs.depth;
  drawPlan();
  if(lastPos)updateGo();else{$('smMsg').innerHTML=`Parti dal segnaposto "Parti da qui", ${Math.round(lead)} m a ${dirAbbr((D.dir+180)%360)} del punto, e lasciati scarrocciare verso ${dirAbbr(D.dir)} a ${nf(D.sp)} nodi.`;if(watchId==null)locate()}
@@ -717,7 +717,7 @@ async function megaDrift(){
  if(!cands.length){$('smMsg').textContent='Ogni deriva possibile da qui finisce a terra o fuori dai dati dei fondali: spostati più al largo o scegli una durata più corta.';return}
  cands.sort((a,b)=>b.sc-a.sc);const best=cands[0];
  if(best.sc<.12){$('smMsg').textContent=`Nessuna deriva di ${H} ${H>1?'ore':'ora'} resta sui fondali tra ${rng[0]} e ${rng[1]} m qui intorno. Prova un'altra tecnica o una durata più corta.`;return}
- plan={mega:true,me,start:best.st,end:best.pts[best.pts.length-1],pts:best.pts,dep:best.dep,inR:best.inR,H,len,hs:Q.hs,D:driftAt(h0)};
+ stopMon();plan={mega:true,me,start:best.st,end:best.pts[best.pts.length-1],pts:best.pts,dep:best.dep,inR:best.inR,H,len,hs:Q.hs,D:driftAt(h0),tr};
  drawPlan();updateGo();
 }
 function drawPlan(){
@@ -739,15 +739,83 @@ function drawPlan(){
  if(lastPos)L.polyline([lastPos,start],{color:'#2a7bff',weight:3,opacity:.8}).addTo(driftLayer);
  smap.fitBounds(L.latLngBounds([plan.me,start,best.ll,end]).pad(.35));
 }
+/* ---------- controllo GPS del mega scarroccio ---------- */
+let mon=null,audioCtx=null,wakeLock=null;
+async function keepAwake(){try{if('wakeLock'in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(mon&&document.visibilityState==='visible'){keepAwake();monTick()}});
+function siren(on){
+ if(mon&&mon.snd){try{mon.snd()}catch(e){}mon.snd=null}
+ if(!on||!audioCtx||!mon)return;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain(),l=audioCtx.createOscillator(),lg=audioCtx.createGain();
+ o.type='square';o.frequency.value=880;g.gain.value=.2;l.type='square';l.frequency.value=2;lg.gain.value=.2;
+ l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(audioCtx.destination);o.start();l.start();
+ mon.snd=()=>{o.stop();l.stop()};
+}
+function chirp(){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=1200;g.gain.value=.15;o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.15)}
+function blackout(on){
+ let el=$('blackout');
+ if(!el){
+  el=document.createElement('div');el.id='blackout';el.hidden=true;
+  el.innerHTML='<div class="bo-hold" id="boHold"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bo-bg"/><circle cx="60" cy="60" r="52" class="bo-ring" id="boRing"/></svg><span>tieni premuto<br>2 secondi</span></div><div class="bo-st" id="boSt"></div>';
+  document.body.appendChild(el);
+  const h=$('boHold'),ring=$('boRing');let t=null;
+  const up=()=>{clearTimeout(t);t=null;ring.style.transition='none';ring.style.strokeDashoffset='327'};
+  h.addEventListener('pointerdown',e=>{e.preventDefault();up();requestAnimationFrame(()=>{ring.style.transition='stroke-dashoffset 2s linear';ring.style.strokeDashoffset='0'});t=setTimeout(()=>{up();blackout(false)},2000)});
+  ['pointerup','pointercancel','pointerleave'].forEach(k=>h.addEventListener(k,up));
+  el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+ }
+ el.hidden=!on;document.body.classList.toggle('bo',on);boStatus();
+}
+function boStatus(){const st=$('boSt');if(!st||!mon||!plan)return;const el=Math.floor((Date.now()-mon.t0)/6e4),last=mon.checks[mon.checks.length-1];st.textContent=`Controllo attivo · ${Math.min(el,plan.H*60)} di ${plan.H*60} min${last?' · ultima verifica '+(last.ok?'ok':'fuori rotta'):''}`}
+function startMon(){
+ if(!plan||!plan.mega)return;
+ try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
+ if(!lastPos){$('smMsg').innerHTML='<strong>Serve il GPS attivo.</strong> Concedi la posizione e premi di nuovo "Avvia controllo GPS".';if(watchId==null)locate();return}
+ if(watchId==null)locate();
+ const far=smap.distance(lastPos,plan.start);
+ mon={t0:Date.now(),o:lastPos.slice(),next:1,checks:[],alarm:null,lastFix:Date.now(),far};
+ keepAwake();chirp();mon.timer=setInterval(monTick,10000);updateGo();blackout(true);
+}
+function stopMon(){blackout(false);if(!mon)return;clearInterval(mon.timer);siren(false);mon=null;if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
+function expectedAt(min){const tr=plan.tr,k=Math.min(tr.length-1,min/10),i=Math.floor(k),f=k-i,a=tr[i],b=tr[Math.min(tr.length-1,i+1)];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function raiseAlarm(t){if(!mon)return;mon.alarm=t;blackout(false);siren(true);try{navigator.vibrate&&navigator.vibrate([600,300,600,300,600])}catch(e){}}
+function monTick(){
+ if(!mon||!plan||!plan.mega||!lastPos)return;
+ const min=(Date.now()-mon.t0)/6e4,end=plan.H*60;
+ if(Date.now()-mon.lastFix>6e4&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastPos=[p.coords.latitude,p.coords.longitude];if(mon){mon.lastFix=Date.now();mon.gpsLost=false}},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ if(Date.now()-mon.lastFix>5*6e4&&!mon.gpsLost){mon.gpsLost=true;raiseAlarm('GPS perso: nessuna posizione da più di 5 minuti. Controlla che l\'app sia aperta e la posizione attiva.')}
+ while(mon&&mon.next*15<=min+1e-6&&mon.next*15<=end){
+  const m=mon.next*15,off=expectedAt(m),exp=offXY(mon.o,off[0],off[1]),dev=smap.distance(lastPos,exp),dExp=Math.hypot(off[0],off[1]),done=smap.distance(mon.o,lastPos),tol=Math.max(150,.35*dExp);
+  const ok=dev<=tol,ratio=dExp>30?done/dExp:null,bd=dExp>30&&done>30?Math.abs(((bearing(mon.o,lastPos)-(Math.atan2(off[0],off[1])*180/Math.PI+360)%360)+540)%360-180):0;
+  const why=ratio!=null&&ratio>1.5?'stai scarrocciando più veloce del previsto':ratio!=null&&ratio<.5?'stai scarrocciando più lento del previsto':bd>45?`la direzione è diversa di circa ${Math.round(bd)}°`:'sei fuori dalla linea prevista';
+  mon.checks.push({m,ok,dev:Math.round(dev),tol:Math.round(tol),why});
+  if(!ok)raiseAlarm(`Minuto ${m}: sei a ${Math.round(dev)} m dal punto previsto (tolleranza ${Math.round(tol)} m): ${why}. Valuta di rientrare o di ricalcolare la deriva.`);
+  else chirp();
+  mon.next++;
+ }
+ if(mon&&min>=end&&!mon.done){mon.done=true;chirp();blackout(false)}
+ updateGo();boStatus();
+}
+function monHtml(){
+ const el=Math.floor((Date.now()-mon.t0)/6e4),end=plan.H*60,nx=mon.next*15;
+ return(mon.alarm?`<div class="alarm"><strong>Allarme.</strong> ${esc(mon.alarm)}<button type="button" id="monAck">Ho capito, spegni il suono</button></div>`:'')+
+  `<strong>${mon.done?'Deriva finita.':'Controllo GPS attivo.'}</strong> ${Math.min(el,end)} di ${end} minuti${mon.done?'':` · prossima verifica al minuto ${nx}`}.`+
+  (mon.far>150&&el<1?` Non eri sul punto di partenza: controllo la deriva dal punto in cui hai premuto avvia.`:'')+
+  (mon.checks.length?`<ul class="monlist">${mon.checks.map(c=>`<li class="${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'} ${c.m} min: ${c.dev} m dalla deriva prevista (tolleranza ${c.tol} m)${c.ok?'':' · '+esc(c.why)}</li>`).join('')}</ul>`:'')+
+  `<div class="note">Durante il controllo lo schermo diventa nero e ignora i tocchi: per sbloccarlo tieni premuto 2 secondi al centro. Con un allarme si sblocca da solo. Tieni l'app aperta e non bloccare l'iPhone col tasto laterale, altrimenti il GPS si ferma. Abbassa la luminosità per risparmiare batteria.${'wakeLock'in navigator?'':' Questo browser non tiene lo schermo acceso da solo: disattiva il blocco automatico.'} Non sostituisce VHF o PLB.</div>`+
+  `<div class="row">${mon.done?'':'<button type="button" id="monBlack">Schermo nero</button>'}<button type="button" id="monStop" class="ghost">Ferma controllo</button></div>`;
+}
 function Q_note(hs){const off=hs.some(h=>(h.W||0)>=10);return off?'<br><strong>Attenzione:</strong> in alcune ore il vento supera i 10 nodi, tieni d\'occhio il rientro.':''}
 function updateGo(){
  if(!plan||!lastPos||!smap)return;
  if(plan.mega){
   const{start,end,H,len,inR,hs,me}=plan,dist=smap.distance(lastPos,start),brg=bearing(lastPos,start),back=smap.distance(end,me),rng=DEPTHS[tech().id]||[5,30];
   if(driftLayer){driftLayer.eachLayer(l=>{if(l instanceof L.Polyline&&l.options.color==='#2a7bff')l.setLatLngs([lastPos,start])})}
+  if(mon){$('smMsg').innerHTML=monHtml();return}
   const hrs=hs.slice(0,H).map((h,k)=>{const D=driftAt(h);return`${k+1}ª ora ${nf(D.sp)} kn verso ${dirAbbr(D.dir)}`}).join(', ');
   $('smMsg').innerHTML=(dist<40?`<strong>Sei sul punto di partenza:</strong> smetti di pagaiare.`:`<strong>Vai ${dist<1000?Math.round(dist)+' m':nf(dist/1000)+' km'} verso ${dirAbbr(brg)} (${Math.round(brg)}°)</strong>, poi lasciati scarrocciare.`)+
-   `<br>${H} ${H>1?'ore':'ora'} · ${nf(len/1000)} km · ${Math.round(inR*100)}% tra ${rng[0]} e ${rng[1]} m · rientro ${Math.round(back/1852/3*60)} min${Q_note(hs)}<details class="megad"><summary>Dettagli</summary>Deriva prevista: ${hrs}. I tratti arancioni sono sui fondali giusti. Alla fine sei a ${nf(back/1000)} km dal punto di partenza: il rientro è calcolato a 3 nodi di pagaiata.</details>`;
+   `<br>${H} ${H>1?'ore':'ora'} · ${nf(len/1000)} km · ${Math.round(inR*100)}% tra ${rng[0]} e ${rng[1]} m · rientro ${Math.round(back/1852/3*60)} min${Q_note(hs)}<details class="megad"><summary>Dettagli</summary>Deriva prevista: ${hrs}. I tratti arancioni sono sui fondali giusti. Alla fine sei a ${nf(back/1000)} km dal punto di partenza: il rientro è calcolato a 3 nodi di pagaiata.</details><button type="button" id="monStart">Avvia controllo GPS</button>`;
   return;
  }
  const dist=smap.distance(lastPos,plan.start),brg=bearing(lastPos,plan.start),D=plan.D,pass=Math.max(1,+prefs.pass||5);
@@ -797,7 +865,11 @@ document.addEventListener('click',async e=>{
  if(b.id==='smLocate'){locate();return}
  if(b.id==='smDrift'){findDrift();return}
  if(b.id==='smMega'){megaDrift().catch(e=>{console.warn('mega',e);$('smMsg').textContent='Errore nel calcolo della deriva.'});return}
- if(b.id==='smClear'){plan=null;if(driftLayer)driftLayer.clearLayers();$('smMsg').textContent='';return}
+ if(b.id==='monStart'){startMon();return}
+ if(b.id==='monBlack'){blackout(true);return}
+ if(b.id==='monStop'){stopMon();updateGo();return}
+ if(b.id==='monAck'){if(mon){mon.alarm=null;siren(false)}updateGo();return}
+ if(b.id==='smClear'){stopMon();plan=null;if(driftLayer)driftLayer.clearLayers();$('smMsg').textContent='';return}
  if(b.dataset.m){prefs.mode=b.dataset.m;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.t){prefs.tech[prefs.mode]=b.dataset.t;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.step){sel=clamp(sel+ +b.dataset.step,firstToday(),an.length-1);renderHeat();renderDetail();return}
@@ -866,7 +938,7 @@ if('IntersectionObserver'in window){const mo=new IntersectionObserver(en=>{if(en
 setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(data)renderAll()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
 /* aggiornamenti: service worker sempre ricontrollato, ricarica quando cambia, controllo di versione */
-const APP_V=16;
+const APP_V=17;
 async function hardRefresh(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())}
 async function checkVersion(){try{const j=await fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());if(j.v>APP_V&&!$('updBar')){const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML='<span>È disponibile una nuova versione.</span><button type="button" id="updNow">Aggiorna ora</button>';document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
