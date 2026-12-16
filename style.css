@@ -228,3 +228,8 @@ body.mv h1{font-size:22px}
 @media(max-width:600px){body.mv header.band{padding-top:max(8px,env(safe-area-inset-top,0px))}.smbar{gap:4px 10px}.smlbl{margin-top:-2px;font-size:13px}}
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + 10px);z-index:2000;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#0b2530;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:520px;margin:0 auto}
 .updbar button{background:var(--buoy);flex:none}
+
+.mapbar select.megah{width:auto;flex:none;min-height:40px;padding:6px 8px}
+.smwhy{font-size:13px;color:var(--mute);margin:2px 0 4px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.megad{margin-top:4px;font-size:14px}.megad summary{color:var(--sea2);font-weight:600}

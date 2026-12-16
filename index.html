@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <header class="band">
@@ -45,7 +45,8 @@
    <input type="range" id="smHour" min="0" max="160" step="1" value="0" aria-label="Ora">
    <span id="smHourLbl" class="smlbl"></span>
   </div>
-  <div class="row mapbar"><button type="button" id="smLocate">La mia posizione</button><button type="button" id="smDrift" class="kay">Punto di scarroccio</button><button type="button" id="smClear" class="ghost kay">Togli percorso</button></div>
+  <div class="row mapbar"><button type="button" id="smLocate">La mia posizione</button><button type="button" id="smDrift" class="kay">Punto di scarroccio</button><button type="button" id="smMega" class="kay">Mega scarroccio</button><select id="smMegaH" class="kay megah" aria-label="Durata del mega scarroccio"><option value="1">1 ora</option><option value="2" selected>2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option></select><button type="button" id="smClear" class="ghost kay">Togli percorso</button></div>
+  <div id="smWhy" class="smwhy" hidden></div>
   <div id="smMsg" aria-live="polite"></div>
  </div>
   <div id="smap" role="region" aria-label="Mappa degli spot"></div>
@@ -180,7 +181,7 @@
 
 <footer class="band"><div class="wrap">
  <p>Dati: <a href="https://open-meteo.com/">Open-Meteo</a> (modelli meteo europei e modello marino Copernicus per onde, temperatura dell'acqua, livello del mare e correnti) e <a href="https://emodnet.ec.europa.eu/en/bathymetry">EMODnet Bathymetry</a>. La risoluzione è di alcuni chilometri: sotto costa, nei porti e nelle lagune le condizioni reali possono essere diverse.</p>
- <p>Versione 15. <button type="button" class="ghost" id="forceUpd">Forza aggiornamento dell'app</button></p>
+ <p>Versione 16. <button type="button" class="ghost" id="forceUpd">Forza aggiornamento dell'app</button></p>
  <p>In kayak decidi sempre guardando il mare e i bollettini ufficiali (Meteomar, ARPA regionali, avvisi della Capitaneria). Giubbotto, fischietto, telefono in custodia stagna, luce a 360° prima dell'alba e dopo il tramonto. Rispetta misure minime, periodi di fermo e aree marine protette.</p>
 </div></footer>
 
@@ -189,7 +190,7 @@
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="data.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

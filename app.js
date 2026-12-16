@@ -164,6 +164,7 @@ function itemHtml(it,h,c,useId){
 
 /* ---------- rendering principale ---------- */
 function renderControls(){
+ setTimeout(updateDriftBtns,0);
  $('spotName').textContent=spot().n;
  for(const m of['riva','kayak'])$('m-'+m).setAttribute('aria-pressed',prefs.mode===m);
  $('techs').innerHTML=TECH[prefs.mode].map(t=>`<button class="chip" type="button" data-t="${t.id}" aria-pressed="${t.id===tech().id}">${t.n}</button>`).join('');
@@ -448,7 +449,7 @@ async function loadAll(force){
  if(allBusy)return;
  const list=wantSpots().filter(s=>force||!allC.has(s.id)||Date.now()-allC.get(s.id).at>60*6e4);
  if(!list.length){allD={spots:[...allC.values()]};renderSpotMap();return}
- allBusy=true;if(!plan)$('smMsg').textContent='Carico le previsioni degli spot in zona…';
+ allBusy=true;if(!plan&&!$('smMsg').textContent)$('smMsg').textContent='Carico le previsioni degli spot in zona…';
  try{
   const q=`latitude=${list.map(s=>s.lat).join(',')}&longitude=${list.map(s=>s.lon).join(',')}&timezone=Europe%2FRome&past_days=1&forecast_days=7`;
   const[u1,u2]=urls({lat:0,lon:0}).map(u=>u.replace(/latitude=[^&]*&longitude=[^&]*&timezone=Europe%2FRome&past_days=1&forecast_days=7/,q));
@@ -456,9 +457,9 @@ async function loadAll(force){
   const F=Array.isArray(f)?f:[f],M=m?(Array.isArray(m)?m:[m]):[],at=Date.now();
   list.forEach((s,i)=>{if(!F[i])return;const D=build(F[i],M[i]||null);allC.set(s.id,{s,D,C:contexts(D,s),at})});
   allD={spots:[...allC.values()]};allAt=at;
-  if(!plan)$('smMsg').textContent='';
+  if($('smMsg').textContent==='Carico le previsioni degli spot in zona…')$('smMsg').textContent='';
  }catch(e){$('smMsg').textContent='Non riesco a scaricare le previsioni degli spot. Riprova più tardi.';allBusy=false;return}
- allBusy=false;renderSpotMap();
+ allBusy=false;renderSpotMap();updateDriftBtns();
 }
 function renderSpotMap(){
  if(!allD&&allC.size)allD={spots:[...allC.values()]};
@@ -485,7 +486,7 @@ function locate(){
  if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;if(meMarker){meMarker.remove();meMarker=null}$('smLocate').textContent='La mia posizione';return}
  firstFix=true;$('smMsg').textContent='Cerco la posizione…';$('smLocate').textContent='Nascondi posizione';
  watchId=navigator.geolocation.watchPosition(p=>{
-  const ll=[p.coords.latitude,p.coords.longitude];lastPos=ll;updateGo();
+  const ll=[p.coords.latitude,p.coords.longitude];const first=!lastPos;lastPos=ll;updateGo();if(first)updateDriftBtns();
   if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:5000}).addTo(smap);else meMarker.setLatLng(ll);
   const near=spots().map(s=>({s,d:smap.distance(ll,[s.lat,s.lon])})).sort((a,b)=>a.d-b.d)[0];
   if(!plan)$('smMsg').textContent=`Sei a ${nf(near.d/1000)} km da ${near.s.n}. Precisione ${Math.round(p.coords.accuracy)} m.`;
@@ -662,9 +663,75 @@ async function findDrift(){
  if(best.sc<.15){$('smMsg').textContent=`Nessun fondale tra ${rng[0]} e ${rng[1]} m a distanza ragionevole. Prova un'altra tecnica o spostati.`;return}
  planTo(best.ll,best.d,{grad:best.grad,mine:best.mine});
 }
+/* ---------- mega scarroccio: deriva lunga con vento e corrente ora per ora ---------- */
+function weatherSeq(ll,hours){
+ let src=null;if(allD&&allD.spots.length&&smap)src=allD.spots.map(x=>({x,d:smap.distance(ll,[x.s.lat,x.s.lon])})).sort((a,b)=>a.d-b.d)[0].x;
+ const D=src?src.D:data;if(!D)return null;const now=new Date();let i=0;D.hours.forEach((h,k)=>{if(parseLocal(h.ts)<=now)i=k});
+ return{hs:D.hours.slice(i,i+hours),c:src?src.C[i]:(an?an[i]:null),s:src?src.s:spot()};
+}
+const offXY=(ll,dx,dy)=>[ll[0]+dy/110540,ll[1]+dx/(111320*Math.cos(ll[0]*Math.PI/180))];
+function megaTrack(hs,hours){const out=[[0,0]];let x=0,y=0;for(let k=1;k<=hours*6;k++){const D=driftAt(hs[Math.min(hs.length-1,Math.floor((k-1)/6))]),m=D.sp*.5144*600;x+=m*Math.sin(D.dir*Math.PI/180);y+=m*Math.cos(D.dir*Math.PI/180);out.push([x,y])}return out}
+function gridDepth(g,lat,lon){const x=Math.floor((lon-g.x0)/(g.x1-g.x0)*g.w),y=Math.floor((g.y1-lat)/(g.y1-g.y0)*g.h);if(x<0||y<0||x>=g.w||y>=g.h)return undefined;const m=mySonarAt(lat,lon);return m?m.d:g.d[y*g.w+x]}
+function driftCheck(ll){
+ if(!kayak())return'Il punto di scarroccio è per la pesca in kayak.';
+ const Q=weatherSeq(ll,1);if(!Q||!Q.hs.length)return'In attesa delle previsioni.';
+ const sf=Q.c?safety(Q.hs[0],Q.c,Q.s,true):{l:0,m:[]};
+ if(sf.l===2)return'Kayak sconsigliato adesso: '+(sf.m[0]||'condizioni del mare non adatte.');
+ return null;
+}
+function megaCheck(H,ll){
+ const base=driftCheck(ll);if(base)return base;
+ const Q=weatherSeq(ll,H);
+ if(Q.hs.length<H)return`Le previsioni non coprono le prossime ${H} ore.`;
+ const maxW=Math.max(...Q.hs.map(h=>h.W||0)),maxG=Math.max(...Q.hs.map(h=>h.G||0)),maxH=Math.max(...Q.hs.map(h=>h.H||0));
+ if(maxW>=14||maxG>=20||maxH>=.9)return`Mega scarroccio non disponibile: nelle prossime ${H} ore il vento arriva a ${nf(maxW,0)} kn (raffiche ${nf(maxG,0)}) e l'onda a ${nf(maxH)} m, troppo per restare fuori così a lungo.`;
+ const tr=megaTrack(Q.hs,H);let len=0;for(let k=1;k<tr.length;k++)len+=Math.hypot(tr[k][0]-tr[k-1][0],tr[k][1]-tr[k-1][1]);
+ if(len<150)return`Mega scarroccio non disponibile: deriva quasi nulla nelle prossime ${H} ore (${Math.round(len)} m in tutto). Con questa calma conviene l'ancora o pagaiare piano sul punto.`;
+ return null;
+}
+function updateDriftBtns(){
+ if(!smap||!$('smMega'))return;
+ const ll=lastPos||[smap.getCenter().lat,smap.getCenter().lng],a=driftCheck(ll),m=a?null:megaCheck(+$('smMegaH').value||2,ll),box=$('smWhy');
+ $('smDrift').disabled=!!a;$('smMega').disabled=!!(a||m);
+ box.textContent=a||m||'';box.hidden=!(a||m);
+}
+async function megaDrift(){
+ if(!kayak()){$('smMsg').textContent='Il mega scarroccio è per la pesca in kayak: scegli Kayak in alto.';return}
+ if(!lastPos){$('smMsg').textContent='Prima attivo la tua posizione…';if(watchId==null)locate();const t0=Date.now();while(!lastPos&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,500));if(!lastPos)return}
+ const H=+$('smMegaH').value||2,T=tech(),rng=DEPTHS[T.id]||[5,30],me=lastPos,Q=weatherSeq(me,H);
+ const why=megaCheck(H,me);if(why){$('smMsg').textContent=why;updateDriftBtns();return}
+ const h0=Q.hs[0],tr=megaTrack(Q.hs,H),R=Q.c&&Q.c.off?800:1500;
+ let len=0;for(let k=1;k<tr.length;k++)len+=Math.hypot(tr[k][0]-tr[k-1][0],tr[k][1]-tr[k-1][1]);
+ const xs=tr.map(p=>p[0]),ys=tr.map(p=>p[1]),sw=offXY(me,Math.min(0,...xs)-R-300,Math.min(0,...ys)-R-300),ne=offXY(me,Math.max(0,...xs)+R+300,Math.max(0,...ys)+R+300);
+ $('smMsg').textContent=`Calcolo una deriva di ${H} ${H>1?'ore':'ora'} (circa ${nf(len/1852)} miglia) sui fondali tra ${rng[0]} e ${rng[1]} m…`;
+ let g;try{g=await bathyGrid({w:+sw[1].toFixed(3),e:+ne[1].toFixed(3),s:+sw[0].toFixed(3),n:+ne[0].toFixed(3)})}catch(e){$('smMsg').textContent='Fondali non disponibili in questo momento: riprova tra poco.';return}
+ const rings=[0,300,600,900,1200,1500].filter(r=>r<=R),cands=[];
+ for(const r of rings)for(let b=0;b<(r?360:1);b+=22.5){
+  const st=r?offsetLL(me,b,r):me,pts=tr.map(o=>offXY(st,o[0],o[1])),dep=pts.map(p=>gridDepth(g,p[0],p[1]));
+  if(dep.some(d=>d===undefined||isNaN(d)||d<1.5))continue;
+  let inR=0,part=0,edges=0;dep.forEach((d,k)=>{if(d>=rng[0]&&d<=rng[1])inR++;else if(d>=rng[0]*.75&&d<=rng[1]*1.25)part++;if(k&&Math.abs(d-dep[k-1])>=Math.max(2,.12*d))edges++});
+  const n=dep.length;let sc=(inR+.35*part)/n*(1+.3*Math.min(1,edges/n*5))*(1-.25*r/1500);
+  if(Q.c&&Q.c.off&&dep[n-1]>dep[0]*1.5)sc*=.7;
+  cands.push({st,pts,dep,sc,inR:inR/n,r});
+ }
+ if(!cands.length){$('smMsg').textContent='Ogni deriva possibile da qui finisce a terra o fuori dai dati dei fondali: spostati più al largo o scegli una durata più corta.';return}
+ cands.sort((a,b)=>b.sc-a.sc);const best=cands[0];
+ if(best.sc<.12){$('smMsg').textContent=`Nessuna deriva di ${H} ${H>1?'ore':'ora'} resta sui fondali tra ${rng[0]} e ${rng[1]} m qui intorno. Prova un'altra tecnica o una durata più corta.`;return}
+ plan={mega:true,me,start:best.st,end:best.pts[best.pts.length-1],pts:best.pts,dep:best.dep,inR:best.inR,H,len,hs:Q.hs,D:driftAt(h0)};
+ drawPlan();updateGo();
+}
 function drawPlan(){
  if(!smap||!plan)return;
  if(!driftLayer)driftLayer=L.layerGroup().addTo(smap);driftLayer.clearLayers();
+ if(plan.mega){
+  const{pts,dep,start,end,H}=plan,rng=DEPTHS[tech().id]||[5,30];
+  for(let k=1;k<pts.length;k++){const ok=dep[k]>=rng[0]&&dep[k]<=rng[1];L.polyline([pts[k-1],pts[k]],{color:ok?'#ff5b2e':'#8aa7b0',weight:ok?5:3,opacity:.9,lineCap:'round'}).addTo(driftLayer)}
+  for(let h=1;h<=H;h++){const k=Math.min(pts.length-1,h*6);L.circleMarker(pts[k],{radius:5,color:'#fff',weight:2,fillColor:'#0b2530',fillOpacity:1}).bindTooltip(`${h} h · ${nf(dep[k],0)} m`,{permanent:true,direction:'right',className:'hlbl'}).addTo(driftLayer)}
+  L.marker(start,{icon:L.divIcon({className:'',html:'<div class="mk" style="background:#0e7486;width:28px;height:28px;font-size:13px">↓</div>',iconSize:[28,28],iconAnchor:[14,14]})}).bindTooltip('Parti da qui',{permanent:true,direction:'top',offset:[0,-12]}).addTo(driftLayer);
+  L.marker(end,{icon:L.divIcon({className:'',html:'<div class="mk" style="background:#0b2530;width:24px;height:24px;font-size:12px">■</div>',iconSize:[24,24],iconAnchor:[12,12]})}).bindTooltip('Fine',{direction:'top',offset:[0,-10]}).addTo(driftLayer);
+  if(lastPos)L.polyline([lastPos,start],{color:'#2a7bff',weight:3,opacity:.8}).addTo(driftLayer);
+  smap.fitBounds(L.latLngBounds([plan.me,...pts]).pad(.2));return;
+ }
  const{best,start,end}=plan;
  L.polyline([start,best.ll,end],{color:'#ff5b2e',weight:4,dashArray:'2 8',lineCap:'round'}).addTo(driftLayer);
  L.circleMarker(best.ll,{radius:12,color:'#ff5b2e',weight:4,fillOpacity:.15}).bindTooltip(`Punto: ${nf(best.d)} m`,{permanent:true,direction:'right'}).addTo(driftLayer);
@@ -672,8 +739,17 @@ function drawPlan(){
  if(lastPos)L.polyline([lastPos,start],{color:'#2a7bff',weight:3,opacity:.8}).addTo(driftLayer);
  smap.fitBounds(L.latLngBounds([plan.me,start,best.ll,end]).pad(.35));
 }
+function Q_note(hs){const off=hs.some(h=>(h.W||0)>=10);return off?'<br><strong>Attenzione:</strong> in alcune ore il vento supera i 10 nodi, tieni d\'occhio il rientro.':''}
 function updateGo(){
  if(!plan||!lastPos||!smap)return;
+ if(plan.mega){
+  const{start,end,H,len,inR,hs,me}=plan,dist=smap.distance(lastPos,start),brg=bearing(lastPos,start),back=smap.distance(end,me),rng=DEPTHS[tech().id]||[5,30];
+  if(driftLayer){driftLayer.eachLayer(l=>{if(l instanceof L.Polyline&&l.options.color==='#2a7bff')l.setLatLngs([lastPos,start])})}
+  const hrs=hs.slice(0,H).map((h,k)=>{const D=driftAt(h);return`${k+1}ª ora ${nf(D.sp)} kn verso ${dirAbbr(D.dir)}`}).join(', ');
+  $('smMsg').innerHTML=(dist<40?`<strong>Sei sul punto di partenza:</strong> smetti di pagaiare.`:`<strong>Vai ${dist<1000?Math.round(dist)+' m':nf(dist/1000)+' km'} verso ${dirAbbr(brg)} (${Math.round(brg)}°)</strong>, poi lasciati scarrocciare.`)+
+   `<br>${H} ${H>1?'ore':'ora'} · ${nf(len/1000)} km · ${Math.round(inR*100)}% tra ${rng[0]} e ${rng[1]} m · rientro ${Math.round(back/1852/3*60)} min${Q_note(hs)}<details class="megad"><summary>Dettagli</summary>Deriva prevista: ${hrs}. I tratti arancioni sono sui fondali giusti. Alla fine sei a ${nf(back/1000)} km dal punto di partenza: il rientro è calcolato a 3 nodi di pagaiata.</details>`;
+  return;
+ }
  const dist=smap.distance(lastPos,plan.start),brg=bearing(lastPos,plan.start),D=plan.D,pass=Math.max(1,+prefs.pass||5);
  if(driftLayer){driftLayer.eachLayer(l=>{if(l instanceof L.Polyline&&l.options.color==='#2a7bff')l.setLatLngs([lastPos,plan.start])})}
  $('smMsg').innerHTML=dist<25?`<strong>Sei sul punto di partenza.</strong> Smetti di pagaiare: la deriva (${nf(D.sp)} nodi verso ${dirAbbr(D.dir)}) ti porta sopra il fondale di ${nf(plan.depth)} m in circa ${nf(pass,0)} minuti.`:
@@ -720,6 +796,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.target){const[la,lo,dd]=b.dataset.target.split(',').map(Number);planTo([la,lo],dd);return}
  if(b.id==='smLocate'){locate();return}
  if(b.id==='smDrift'){findDrift();return}
+ if(b.id==='smMega'){megaDrift().catch(e=>{console.warn('mega',e);$('smMsg').textContent='Errore nel calcolo della deriva.'});return}
  if(b.id==='smClear'){plan=null;if(driftLayer)driftLayer.clearLayers();$('smMsg').textContent='';return}
  if(b.dataset.m){prefs.mode=b.dataset.m;savePrefs();renderControls();renderAll();renderSpotMap();return}
  if(b.dataset.t){prefs.tech[prefs.mode]=b.dataset.t;savePrefs();renderControls();renderAll();renderSpotMap();return}
@@ -789,7 +866,7 @@ if('IntersectionObserver'in window){const mo=new IntersectionObserver(en=>{if(en
 setInterval(()=>{if(data&&!data.demo&&Date.now()-data.at>30*6e4)load();else if(data)renderAll()},5*6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&!data.demo&&Date.now()-data.at>30*6e4)load()});
 /* aggiornamenti: service worker sempre ricontrollato, ricarica quando cambia, controllo di versione */
-const APP_V=15;
+const APP_V=16;
 async function hardRefresh(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())}
 async function checkVersion(){try{const j=await fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());if(j.v>APP_V&&!$('updBar')){const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML='<span>È disponibile una nuova versione.</span><button type="button" id="updNow">Aggiorna ora</button>';document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
@@ -801,6 +878,8 @@ if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname
 checkVersion();
 
 $('smWhen').addEventListener('change',renderSpotMap);
+$('smMegaH').addEventListener('change',updateDriftBtns);
+setInterval(updateDriftBtns,5*6e4);
 $('smHour').addEventListener('input',renderSpotMap);
 document.querySelector('.tabbar').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;document.querySelectorAll('.tabbar a').forEach(x=>x.setAttribute('aria-current',x===a));if(a.dataset.tab==='map'){e.preventDefault();setView('map')}else if(prefs.view==='map'){setView('prev');setTimeout(()=>{const t=document.querySelector(a.getAttribute('href'));t&&t.scrollIntoView()},30)}});
 renderControls();renderLog();load();setView(prefs.view==='map'?'map':'prev');
